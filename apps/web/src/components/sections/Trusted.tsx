@@ -1,0 +1,50 @@
+import type { SiteContent } from "@nesturelabs/content";
+import { Reveal } from "@/components/ui/Reveal";
+import { Counter } from "@/components/ui/Counter";
+
+const CLIENTS = ["CLIENT A", "CLIENT B", "CLIENT C", "CLIENT D", "CLIENT E", "CLIENT F", "CLIENT G"];
+
+export function Trusted({ content }: { content: SiteContent }) {
+  return (
+    <section className="border-y border-border bg-[#0E0E0F]/40 py-16">
+      <div className="mx-auto max-w-[1440px] px-5 sm:px-10 lg:px-20">
+        <Reveal>
+          <div className="font-mono text-[10.5px] tracking-[0.22em] text-accent">TRUSTED IN THE GLOBAL SECTOR</div>
+          <h2 className="mt-4 max-w-[24ch] font-heading text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] lg:text-[40px]">
+            Teams in Colombo and beyond ship on our stack.
+          </h2>
+        </Reveal>
+      </div>
+      <div
+        className="mt-10 overflow-hidden"
+        style={{ WebkitMaskImage: "linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)", maskImage: "linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)" }}
+      >
+        <div className="nl-marquee-track flex w-max gap-[18px]">
+          {[0, 1].map((rep) => (
+            <div key={rep} aria-hidden={rep === 1} className="flex gap-[18px] pr-[18px]">
+              {CLIENTS.map((c) => (
+                <div
+                  key={c}
+                  className="flex h-[66px] w-[172px] items-center justify-center rounded-xl border border-border bg-[#141417]/[.88] font-mono text-[11px] tracking-[0.14em] text-muted"
+                >
+                  [{c}]
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="mx-auto mt-14 grid max-w-[1440px] grid-cols-2 gap-4 px-5 sm:px-10 lg:grid-cols-4 lg:px-20">
+        {content.trustedStats.map((s) => (
+          <div key={s.label} className="flex flex-col gap-3 rounded-2xl border border-border bg-[#141417]/[.88] p-5">
+            <div className="font-mono text-[10px] tracking-[0.18em] text-muted">{s.label.toUpperCase()}</div>
+            <Counter value={s.value} className="font-heading text-[34px] font-bold tracking-[-0.03em]" />
+            <div className="h-0.5 overflow-hidden rounded-full bg-border">
+              <div className="h-full w-full origin-left scale-x-100 bg-accent transition-transform duration-700" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

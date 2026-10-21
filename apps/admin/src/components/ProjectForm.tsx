@@ -1,0 +1,66 @@
+"use client";
+
+import { Button, Input, Textarea, FieldLabel } from "@nesturelabs/ui";
+import { saveProject } from "@/lib/actions";
+import type { Project } from "@nesturelabs/db";
+
+export function ProjectForm({ project }: { project?: Project }) {
+  return (
+    <form action={(fd) => saveProject(project?.id ?? null, fd)} className="flex max-w-xl flex-col gap-4">
+      <div>
+        <FieldLabel>Title</FieldLabel>
+        <Input name="title" required defaultValue={project?.title} />
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <FieldLabel>Sector</FieldLabel>
+          <Input name="sector" required defaultValue={project?.sector} placeholder="Logistics" />
+        </div>
+        <div>
+          <FieldLabel>Category</FieldLabel>
+          <select
+            name="category"
+            defaultValue={project?.category ?? "web"}
+            className="w-full rounded-lg border border-border bg-[#121214] px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-accent"
+          >
+            <option value="web">Web</option>
+            <option value="mobile">Mobile</option>
+            <option value="ai">AI</option>
+            <option value="cloud">Cloud</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <FieldLabel>Summary</FieldLabel>
+        <Textarea name="summary" required rows={3} defaultValue={project?.summary} />
+      </div>
+      <div>
+        <FieldLabel>Stack (comma separated)</FieldLabel>
+        <Input name="stack" defaultValue={project?.stack?.join(", ")} placeholder="Next.js, PostgreSQL, AWS" />
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <FieldLabel>Result highlight</FieldLabel>
+          <Input name="result" defaultValue={project?.result ?? ""} placeholder="42% faster dispatch" />
+        </div>
+        <div>
+          <FieldLabel>Display order</FieldLabel>
+          <Input name="order" type="number" defaultValue={project?.order ?? 0} />
+        </div>
+      </div>
+      <div>
+        <FieldLabel>Image URL</FieldLabel>
+        <Input name="imageUrl" defaultValue={project?.imageUrl ?? ""} placeholder="https://..." />
+      </div>
+      <div>
+        <FieldLabel>Live URL</FieldLabel>
+        <Input name="liveUrl" defaultValue={project?.liveUrl ?? ""} placeholder="https://..." />
+      </div>
+      <label className="flex items-center gap-2 text-sm text-muted">
+        <input type="checkbox" name="published" defaultChecked={project?.published ?? true} />
+        Published on the live site
+      </label>
+      <Button type="submit">Save project</Button>
+    </form>
+  );
+}
