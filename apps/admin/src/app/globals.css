@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Tailwind only scans this app by default; the shared components (Button, Card, inputs) live in packages/ui. */
+@source "../../../../packages/ui/src";
 
 :root {
   --background: #09090b;

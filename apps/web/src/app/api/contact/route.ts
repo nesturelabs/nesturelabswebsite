@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { submitContactMessage } from "@nesturelabs/db";
 
 const schema = z.object({
   name: z.string().min(1).max(200),
@@ -15,10 +16,12 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { prisma } = await import("@nesturelabs/db");
-    await prisma.contactSubmission.create({ data: parsed.data });
+    await submitContactMessage(parsed.data);
   } catch (err) {
-    console.error("[contact] could not persist submission:", (err as Error).message);
+    // Surface the failure so the form shows its error state, rather than
+    // telling the visitor it was sent when the lead was actually lost.
+    console.error("[contact] could not save submission:", (err as Error).message);
+    return NextResponse.json({ error: "Could not send your message right now" }, { status: 503 });
   }
 
   return NextResponse.json({ ok: true });

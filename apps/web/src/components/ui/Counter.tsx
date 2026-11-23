@@ -17,8 +17,39 @@ export function Counter({ value, className }: { value: string; className?: strin
   const [display, setDisplay] = useState<string>("0");
   const { prefix, number, suffix } = parseValue(value);
 
+  // `lit` tracks the nearest `[data-mascot-card]` ancestor's power-trace state:
+  // null when there isn't one (this Counter isn't on a trace-wired card),
+  // false until the trace reaches it, true once `data-mascot-lit="1"` lands.
+  // The overlay writes that attribute straight to the DOM outside React, so
+  // a MutationObserver is the only reliable way to notice it here.
+  const [lit, setLit] = useState<boolean | null>(null);
   useEffect(() => {
-    if (!inView || number === null) {
+    const card = ref.current?.closest<HTMLElement>("[data-mascot-card]");
+    if (!card) {
+      setLit(null);
+      return;
+    }
+    const check = () => setLit(card.dataset.mascotLit === "1");
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(card, { attributes: true, attributeFilter: ["data-mascot-lit"] });
+    return () => observer.disconnect();
+  }, []);
+
+  // Safety net: if a card never lights (reduced motion, the overlay failing
+  // to mount), still count up a moment after it scrolls into view instead of
+  // sitting at 0 forever.
+  const [fallbackReady, setFallbackReady] = useState(false);
+  useEffect(() => {
+    if (lit !== false || !inView) return;
+    const t = setTimeout(() => setFallbackReady(true), 1200);
+    return () => clearTimeout(t);
+  }, [lit, inView]);
+
+  const trigger = inView && (lit !== false || fallbackReady);
+
+  useEffect(() => {
+    if (!trigger || number === null) {
       if (number === null) setDisplay(value);
       return;
     }
@@ -36,7 +67,7 @@ export function Counter({ value, className }: { value: string; className?: strin
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inView]);
+  }, [trigger]);
 
   return (
     <span ref={ref} className={className}>

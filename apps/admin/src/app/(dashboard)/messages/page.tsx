@@ -1,9 +1,9 @@
-import { prisma } from "@nesturelabs/db";
-import { Card } from "@nesturelabs/ui";
+import * as db from "@nesturelabs/db/admin";
+import { Badge, Card } from "@nesturelabs/ui";
 import { deleteMessage } from "@/lib/actions";
 
 export default async function MessagesPage() {
-  const messages = await prisma.contactSubmission.findMany({ orderBy: { createdAt: "desc" } });
+  const messages = await db.listContactSubmissions();
 
   return (
     <div>
@@ -12,10 +12,13 @@ export default async function MessagesPage() {
         {messages.map((m) => (
           <Card key={m.id} className="flex items-start justify-between gap-4">
             <div>
-              <div className="font-medium">
-                {m.name} · <span className="text-muted">{m.email}</span>
+              <div className="flex flex-wrap items-center gap-2 font-medium">
+                <span>
+                  {m.name} · <span className="text-muted">{m.email}</span>
+                </span>
+                {m.source === "chatbot" && <Badge className="border-[#E50914]/50 text-[#F5F5F5]">AI chat</Badge>}
               </div>
-              <p className="mt-2 max-w-xl text-sm text-muted">{m.message}</p>
+              <p className="mt-2 max-w-xl whitespace-pre-wrap text-sm text-muted">{m.message}</p>
               <div className="mt-2 text-xs text-muted">{m.createdAt.toLocaleString()}</div>
             </div>
             <form action={deleteMessage.bind(null, m.id)}>

@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { prisma } from "@nesturelabs/db";
+import * as db from "@nesturelabs/db/admin";
 import { Button, Card } from "@nesturelabs/ui";
 import { deleteFaq } from "@/lib/actions";
 
 export default async function FaqPage() {
-  const faqs = await prisma.faqItem.findMany({ orderBy: { order: "asc" } });
+  const faqs = await db.listFaqs();
 
   return (
     <div>

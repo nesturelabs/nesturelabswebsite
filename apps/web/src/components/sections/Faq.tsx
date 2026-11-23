@@ -4,14 +4,19 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { FaqRecord } from "@nesturelabs/content";
 import { Reveal } from "@/components/ui/Reveal";
+import { useMascotSection } from "@/components/mascot/context/MascotContext";
 
 export function Faq({ faqs }: { faqs: FaqRecord[] }) {
   const [open, setOpen] = useState<string | null>(faqs[0]?.id ?? null);
+  useMascotSection("faq", { openId: open });
 
   return (
-    <section id="faq" className="mx-auto max-w-[1440px] px-5 py-16 sm:px-10 lg:px-20">
+    <section id="faq" className="mx-auto max-w-[1440px] px-5 py-20 sm:px-10 lg:px-20">
       <Reveal>
-        <div className="font-mono text-[10.5px] tracking-[0.22em] text-accent">FAQ</div>
+        <div className="flex items-center gap-2.5 font-mono text-[10.5px] tracking-[0.22em] text-accent">
+          <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_#E50914]" />
+          FAQ
+        </div>
         <h2 className="mt-4 max-w-[22ch] font-heading text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] lg:text-[50px]">
           Answers before you ask.
         </h2>
@@ -22,6 +27,7 @@ export function Faq({ faqs }: { faqs: FaqRecord[] }) {
           return (
             <div
               key={f.id}
+              data-faq-row={f.id}
               className={`rounded-[14px] border bg-[#141417]/[.88] transition-colors ${isOpen ? "border-accent" : "border-border"}`}
             >
               <button

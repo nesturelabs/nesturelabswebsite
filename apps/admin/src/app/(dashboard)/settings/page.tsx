@@ -1,10 +1,10 @@
-import { prisma } from "@nesturelabs/db";
+import * as db from "@nesturelabs/db/admin";
 import { defaultSiteContent, siteContentSchema } from "@nesturelabs/content";
 import { SettingsForm } from "@/components/SettingsForm";
 
 export default async function SettingsPage() {
-  const row = await prisma.siteSettings.findUnique({ where: { id: "main" } });
-  const parsed = row ? siteContentSchema.safeParse(row.content) : null;
+  const stored = await db.getSiteSettings();
+  const parsed = stored ? siteContentSchema.safeParse(stored) : null;
   const initial = parsed?.success ? parsed.data : defaultSiteContent;
 
   return (

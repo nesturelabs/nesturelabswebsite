@@ -1,13 +1,13 @@
-import { prisma } from "@nesturelabs/db";
+import * as db from "@nesturelabs/db/admin";
 import { Card } from "@nesturelabs/ui";
 import Link from "next/link";
 
 export default async function DashboardHome() {
   const [projects, testimonials, faqs, messages] = await Promise.all([
-    prisma.project.count(),
-    prisma.testimonial.count(),
-    prisma.faqItem.count(),
-    prisma.contactSubmission.count(),
+    db.countProjects(),
+    db.countTestimonials(),
+    db.countFaqs(),
+    db.countContactSubmissions(),
   ]);
 
   const tiles = [

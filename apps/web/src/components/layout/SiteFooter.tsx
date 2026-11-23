@@ -6,7 +6,10 @@ export function SiteFooter({ content }: { content: SiteContent }) {
   const year = new Date().getFullYear();
   return (
     <footer className="border-t border-border bg-[#0A0A0B]/80">
-      <div className="mx-auto grid max-w-[1440px] gap-9 px-5 py-16 sm:px-10 md:grid-cols-2 lg:grid-cols-5 lg:px-20">
+      <div
+        id="footer-cols"
+        className="mx-auto grid max-w-[1440px] gap-9 px-5 py-16 sm:px-10 md:grid-cols-2 lg:grid-cols-5 lg:px-20"
+      >
         <div className="flex flex-col gap-4 lg:col-span-1">
           <div className="flex items-center gap-2.5">
             <LogoMark size={34} />
@@ -32,7 +35,7 @@ export function SiteFooter({ content }: { content: SiteContent }) {
         </div>
         <FooterColumn title="Services" links={[["Web Development", "#services"], ["Mobile Development", "#services"], ["AI & Automation", "#services"], ["Cloud & DevOps", "#services"]]} />
         <FooterColumn title="Company" links={[["About", "#why"], ["How we work", "#process"], ["Portfolio", "#portfolio"], ["Careers", "#cta"]]} />
-        <FooterColumn title="Resources" links={[["FAQ", "#faq"], ["Tech stack", "#stack"], ["Privacy", "/privacy"], ["Terms", "/terms"]]} />
+        <FooterColumn title="Resources" links={[["Blog", "#blog"], ["FAQ", "#faq"], ["Tech stack", "#stack"], ["Privacy", "/privacy"], ["Terms", "/terms"]]} />
         <div className="flex flex-col gap-3.5">
           <div className="font-mono text-[9.5px] tracking-[0.18em] text-muted">CONTACT</div>
           <Link href={`mailto:${content.company.email}`} className="text-[13.5px] text-muted hover:text-foreground">
@@ -44,7 +47,10 @@ export function SiteFooter({ content }: { content: SiteContent }) {
           <div className="text-[13.5px] text-muted">{content.company.location}</div>
         </div>
       </div>
-      <div className="mx-auto flex max-w-[1440px] flex-wrap justify-between gap-5 border-t border-[#1B1B1F] px-5 py-6 sm:px-10 lg:px-20">
+      <div
+        id="footer-bar"
+        className="mx-auto flex max-w-[1440px] flex-wrap justify-between gap-5 border-t border-[#1B1B1F] px-5 py-6 sm:px-10 lg:px-20"
+      >
         <div className="font-mono text-[10px] tracking-[0.14em] text-muted">
           © {year} {content.company.name.toUpperCase()} — ALL RIGHTS RESERVED
         </div>

@@ -27,8 +27,9 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* No body background: the html canvas paints it, which lets the mascot's
+   z-index:-1 trace layer sit behind the page content. */
 body {
-  background: var(--background);
   color: var(--foreground);
   font-family: var(--font-inter), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -39,11 +40,14 @@ body {
   color: #fff;
 }
 
-a {
-  color: var(--accent);
-}
-a:hover {
-  color: var(--accent-bright);
+/* In the base layer so Tailwind utilities (text-white, text-foreground…) on links win. */
+@layer base {
+  a {
+    color: var(--accent);
+  }
+  a:hover {
+    color: var(--accent-bright);
+  }
 }
 
 @keyframes nl-marquee {
@@ -65,14 +69,23 @@ a:hover {
   }
 }
 
-@keyframes nl-caret {
-  0%,
-  49% {
-    opacity: 1;
+@keyframes nl-cta-ripple {
+  0% {
+    opacity: 0.8;
+    transform: scale(0.85);
   }
-  50%,
   100% {
     opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes nl-cocoon-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -90,16 +103,73 @@ a:hover {
   animation: nl-marquee 34s linear infinite;
 }
 
-.nl-caret {
-  animation: nl-caret 1s steps(1, end) infinite;
-}
-
 .nl-whats-cta {
   animation: nl-whats-pulse 2.6s ease-out infinite;
 }
 
 .nl-glow-text {
   text-shadow: 0 0 38px rgba(229, 9, 20, 0.55);
+}
+
+.nl-mascot-core {
+  animation: nl-core-pulse 2.4s ease-in-out infinite;
+}
+
+[data-mascot-card],
+[data-mascot-node],
+[data-mascot-step],
+[data-mascot-tag] {
+  transition: box-shadow 0.5s ease, border-color 0.5s ease, color 0.3s ease;
+}
+
+[data-mascot-tag][data-mascot-lit="1"] {
+  border-color: var(--accent);
+  color: var(--foreground);
+  box-shadow: 0 0 14px rgba(229, 9, 20, 0.3);
+}
+
+[data-mascot-card][data-mascot-lit="1"],
+[data-mascot-step][data-mascot-lit="1"] {
+  border-color: rgba(229, 9, 20, 0.55);
+  box-shadow: 0 0 22px rgba(229, 9, 20, 0.22);
+}
+
+[data-mascot-node][data-mascot-lit="1"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 20px rgba(229, 9, 20, 0.5);
+}
+
+.nl-step-dash {
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.nl-step-label {
+  transition: color 0.3s ease;
+}
+
+[data-weave-step][data-mascot-lit="1"] .nl-step-dash {
+  background-color: var(--accent);
+  box-shadow: 0 0 8px #e50914;
+}
+
+[data-weave-step][data-mascot-lit="1"] .nl-step-label {
+  color: var(--foreground);
+}
+
+[data-mascot-lit="1"] .nl-mascot-fill {
+  transform: scaleX(1);
+}
+
+.nl-cta-ripple {
+  opacity: 0;
+}
+
+[data-mascot-lit="1"] ~ .nl-cta-ripple-1 {
+  animation: nl-cta-ripple 1.3s ease-out;
+}
+
+[data-mascot-lit="1"] ~ .nl-cta-ripple-2 {
+  animation: nl-cta-ripple 1.3s ease-out 0.25s;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -6,6 +6,8 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import type { ProjectRecord } from "@nesturelabs/content";
 import { Reveal } from "@/components/ui/Reveal";
+import { CategoryArt } from "@/components/ui/CategoryArt";
+import { useMascotSection } from "@/components/mascot/context/MascotContext";
 
 const FILTERS = [
   { key: "all", label: "ALL" },
@@ -18,13 +20,17 @@ const FILTERS = [
 export function Portfolio({ projects }: { projects: ProjectRecord[] }) {
   const [filter, setFilter] = useState("all");
   const visible = filter === "all" ? projects : projects.filter((p) => p.category === filter);
+  useMascotSection("portfolio", { filter, count: visible.length });
 
   return (
-    <section id="portfolio" className="mx-auto max-w-[1440px] px-5 py-16 sm:px-10 lg:px-20">
+    <section id="portfolio" className="mx-auto max-w-[1440px] px-5 py-20 sm:px-10 lg:px-20">
       <Reveal>
         <div className="flex flex-wrap items-end justify-between gap-10">
           <div>
-            <div className="font-mono text-[10.5px] tracking-[0.22em] text-accent">SELECTED WORK</div>
+            <div className="flex items-center gap-2.5 font-mono text-[10.5px] tracking-[0.22em] text-accent">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_#E50914]" />
+              SELECTED WORK
+            </div>
             <h2 className="mt-4 max-w-[20ch] font-heading text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] lg:text-[50px]">
               Built to carry weight.
             </h2>
@@ -52,11 +58,12 @@ export function Portfolio({ projects }: { projects: ProjectRecord[] }) {
         ))}
       </div>
 
-      <motion.div layout className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <motion.div id="portfolio-grid" layout className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <AnimatePresence mode="popLayout">
           {visible.map((p) => (
             <motion.article
               key={p.id}
+              data-mascot-card
               layout
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -69,13 +76,7 @@ export function Portfolio({ projects }: { projects: ProjectRecord[] }) {
                 {p.imageUrl ? (
                   <Image src={p.imageUrl} alt={p.title} fill className="object-cover" />
                 ) : (
-                  <div
-                    aria-hidden
-                    className="absolute inset-0"
-                    style={{
-                      backgroundImage: "repeating-linear-gradient(135deg,rgba(229,9,20,0.14) 0 10px,transparent 10px 20px)",
-                    }}
-                  />
+                  <CategoryArt category={p.category} className="absolute inset-0" />
                 )}
                 <span className="relative z-10 font-mono text-[9.5px] tracking-[0.14em] text-muted">
                   {p.title.toUpperCase()}

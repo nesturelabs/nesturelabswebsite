@@ -1,5 +1,7 @@
 import { getSiteContent, getProjects, getTestimonials, getFaqs } from "@/lib/data";
 import { Hero } from "@/components/sections/Hero";
+import { HowWeThink } from "@/components/sections/HowWeThink";
+import { ProblemsWeSolve } from "@/components/sections/ProblemsWeSolve";
 import { Services } from "@/components/sections/Services";
 import { Trusted } from "@/components/sections/Trusted";
 import { WhyUs } from "@/components/sections/WhyUs";
@@ -8,8 +10,13 @@ import { Results } from "@/components/sections/Results";
 import { Portfolio } from "@/components/sections/Portfolio";
 import { Testimonials } from "@/components/sections/Testimonials";
 import { TechStack } from "@/components/sections/TechStack";
+import { Blog } from "@/components/sections/Blog";
 import { Faq } from "@/components/sections/Faq";
 import { Cta } from "@/components/sections/Cta";
+
+// Content is edited live in the admin CMS; re-render at most once a minute
+// instead of freezing whatever the database held at build time.
+export const revalidate = 60;
 
 export default async function Home() {
   const [content, projects, testimonials, faqs] = await Promise.all([
@@ -22,6 +29,8 @@ export default async function Home() {
   return (
     <main>
       <Hero content={content} />
+      <HowWeThink content={content} />
+      <ProblemsWeSolve content={content} />
       <Services content={content} />
       <Trusted content={content} />
       <WhyUs content={content} />
@@ -30,6 +39,7 @@ export default async function Home() {
       <Portfolio projects={projects} />
       <Testimonials testimonials={testimonials} />
       <TechStack content={content} />
+      <Blog content={content} />
       <Faq faqs={faqs} />
       <Cta content={content} />
     </main>

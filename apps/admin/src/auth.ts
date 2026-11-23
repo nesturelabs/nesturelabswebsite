@@ -16,8 +16,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const password = credentials?.password;
         if (typeof email !== "string" || typeof password !== "string") return null;
 
-        const { prisma } = await import("@nesturelabs/db");
-        const user = await prisma.adminUser.findUnique({ where: { email } });
+        const { getAdminUserByEmail } = await import("@nesturelabs/db/admin");
+        const user = await getAdminUserByEmail(email);
         if (!user) return null;
 
         const valid = await bcrypt.compare(password, user.passwordHash);

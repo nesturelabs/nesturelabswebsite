@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import { prisma } from "@nesturelabs/db";
+import * as db from "@nesturelabs/db/admin";
 import { FaqForm } from "@/components/FaqForm";
 
 export default async function EditFaqPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const faq = await prisma.faqItem.findUnique({ where: { id } });
+  const faq = await db.getFaq(id);
   if (!faq) notFound();
 
   return (

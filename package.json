@@ -13,8 +13,9 @@
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "db:generate": "npm run generate --workspace=@nesturelabs/db",
-    "db:push": "npm run push --workspace=@nesturelabs/db",
+    "db:link": "npx supabase link",
+    "db:push": "npx supabase db push",
+    "db:types": "npx supabase gen types typescript --linked --schema public > packages/db/src/database.types.ts",
     "db:seed": "npm run seed --workspace=@nesturelabs/db",
     "format": "prettier --write \"**/*.{ts,tsx,md,json}\" --ignore-path .gitignore"
   },

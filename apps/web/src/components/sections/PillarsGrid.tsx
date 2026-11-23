@@ -7,10 +7,15 @@ import type { SiteContent } from "@nesturelabs/content";
 
 export function PillarsGrid({ pillars }: { pillars: SiteContent["pillars"] }) {
   return (
-    <RevealGroup className="mt-[76px] grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" stagger={0.08}>
+    <RevealGroup
+      id="hero-pillars"
+      className="mt-10 grid grid-cols-1 gap-3.5 sm:mt-14 sm:grid-cols-2 sm:gap-4 lg:mt-[76px] lg:grid-cols-4"
+      stagger={0.08}
+    >
       {pillars.map((p) => (
         <motion.article
           key={p.title}
+          data-mascot-card
           variants={revealItem}
           className="flex flex-col gap-3 rounded-[18px] border border-border bg-[#141417]/[.88] p-5 backdrop-blur-xl transition-all hover:-translate-y-1 hover:border-accent"
         >

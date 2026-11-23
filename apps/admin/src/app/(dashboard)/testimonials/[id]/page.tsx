@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import { prisma } from "@nesturelabs/db";
+import * as db from "@nesturelabs/db/admin";
 import { TestimonialForm } from "@/components/TestimonialForm";
 
 export default async function EditTestimonialPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const testimonial = await prisma.testimonial.findUnique({ where: { id } });
+  const testimonial = await db.getTestimonial(id);
   if (!testimonial) notFound();
 
   return (

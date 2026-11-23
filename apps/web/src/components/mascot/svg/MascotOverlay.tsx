@@ -1,0 +1,871 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { buildTrace, pathD, type Trace } from "../engine/trace";
+import { createRig, type RigSnapshot } from "../engine/rig";
+import { buildWeb, webReveal, computeBugs, computeCocoonGrid, type WebGeometry } from "../sections/web";
+import {
+  settleThenLayout,
+  createResizeDebouncer,
+  startTickLoop,
+} from "../engine/scrollLoop";
+import { prefersReducedMotion } from "../engine/reducedMotion";
+import { mascotBus } from "../engine/bus";
+import { MASCOT_ACCENT } from "../constants";
+import { RigGlowFilterDefs, RigSvg } from "./RigSvg";
+
+interface Branch {
+  d: string;
+  len: number;
+  /** Scroll y at which this branch starts drawing. */
+  startY: number;
+}
+
+interface Pad {
+  x: number;
+  y: number;
+  r: number;
+  /** Lit once the trunk's drawn length reaches this… */
+  atLen?: number;
+  /** …or once branch `branch` has fully drawn. */
+  branch?: number;
+}
+
+/** An element that "powers on" (data-mascot-lit) once the playhead passes `y`, or its branch completes. */
+interface Target {
+  el: HTMLElement;
+  y?: number;
+  branch?: number;
+}
+
+interface Geometry {
+  trace: Trace;
+  branches: Branch[];
+  pads: Pad[];
+  docHeight: number;
+  /** The spider's intro walk-in (off-screen corner -> hero anchor), split out
+   * of the trace so it can draw on its own timer instead of on scroll. */
+  introPathD: string;
+  introLen: number;
+  introEndAngle: number;
+  trunkPathD: string;
+  trunkLen: number;
+  /** Rig scale while resting at the hero anchor vs. once it's out walking the trunk. */
+  heroScale: number;
+  heroMobile: boolean;
+  trunkScale: number;
+  /** "How We Think": the rig parks at this web's centre while it's woven
+   * step by step, then while a few anonymous insects fly in and stick. */
+  webZone: {
+    geo: WebGeometry;
+    top: number;
+    bottom: number;
+    stepEls: HTMLElement[];
+  } | null;
+  /** "Problems We Solve", further down the page: a grid of cocoon icons, one
+   * per problem — the rig dwells here again while they're spun one by one. */
+  wrapZone: {
+    top: number;
+    bottom: number;
+    tagEls: HTMLElement[];
+    /** Document-space centre + size of each reserved `[data-wrap-card]` cell, same order as `tagEls`. */
+    cards: { cx: number; cy: number; size: number }[];
+  } | null;
+}
+
+/** Anonymous insects caught mid-weave in "How We Think" — purely illustrative, not tied to the problem list. */
+const HOW_WE_THINK_BUG_COUNT = 5;
+/** Concentric rings per cocoon icon in "Problems We Solve". */
+const RINGS_PER_COCOON = 4;
+
+const BRANCH_STAGGER = 26;
+const INTRO_MS = 2600;
+/** The rig's own full span (legs splayed) at scale 1, in its local units. */
+const RIG_SPAN = 190;
+const RIG_HALF_SPAN = RIG_SPAN / 2;
+const LANE_EDGE = 14;
+const TRUNK_SCALE_MIN = 0.3;
+const TRUNK_SCALE_MAX_DESKTOP = 0.95;
+const TRUNK_SCALE_MAX_MOBILE = 0.6;
+const HERO_SCALE_MIN = 0.7;
+const HERO_SCALE_MAX = 2.4;
+
+/** Capped, or a long branch late on the page never finishes before the end of the scroll. */
+function branchDuration(len: number) {
+  return Math.min(260, 110 + len * 0.18);
+}
+
+/**
+ * The page's one spider: it walks in from beyond the hero's top-right corner,
+ * settles on `[data-hero-spider-anchor]`, then — once the reader scrolls —
+ * continues walking down a PCB-style trace that branches into every card row
+ * and powers each card on as it arrives, all the way to the footer.
+ * Geometry is measured in `layout()` only; the per-frame tick writes straight
+ * to the DOM (and to the one piece of React state driving the rig's SVG).
+ */
+export function MascotOverlay() {
+  const [geo, setGeo] = useState<Geometry | null>(null);
+  const [snapshot, setSnapshot] = useState<RigSnapshot | null>(null);
+
+  const geoRef = useRef<Geometry | null>(null);
+  const targetsRef = useRef<Target[]>([]);
+  const trunkLitRef = useRef<SVGPathElement>(null);
+  const trunkGlowRef = useRef<SVGPathElement>(null);
+  const introLineRef = useRef<SVGPathElement>(null);
+  const branchEls = useRef<(SVGPathElement | null)[]>([]);
+  const padEls = useRef<(SVGCircleElement | null)[]>([]);
+  const webGroupRef = useRef<SVGGElement>(null);
+  const webFrameRef = useRef<SVGPathElement>(null);
+  const webCaptureRef = useRef<SVGPathElement>(null);
+  const webSpokeRefs = useRef<(SVGPathElement | null)[]>([]);
+  const webBugRefs = useRef<(SVGGElement | null)[]>([]);
+  const wrapGroupRef = useRef<SVGGElement>(null);
+  const cocoonRingRefs = useRef<(SVGCircleElement | null)[][]>([]);
+  const cocoonActiveRefs = useRef<(SVGCircleElement | null)[]>([]);
+  const lastProblemsSolvedRef = useRef(-1);
+
+  useEffect(() => {
+    const reduced = prefersReducedMotion();
+    const finePointer = window.matchMedia("(pointer: fine)").matches;
+    const rig = createRig();
+    const introStart = performance.now();
+    let smoothY = -1;
+    let prevD = 0;
+    let mouseDoc: [number, number] | null = null;
+    let reobserveTimer: ReturnType<typeof setTimeout> | undefined;
+    let revealObserver: IntersectionObserver | null = null;
+
+    const onMove = (e: PointerEvent) => {
+      mouseDoc = [e.clientX, e.clientY + window.scrollY];
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+
+    function layout() {
+      const vw = document.documentElement.clientWidth;
+      const scrollY = window.scrollY;
+      const docBox = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return {
+          x: r.left,
+          y: r.top + scrollY,
+          w: r.width,
+          h: r.height,
+          cx: r.left + r.width / 2,
+          b: r.bottom + scrollY,
+          r: r.right,
+        };
+      };
+
+      const anchor = document.querySelector("[data-hero-spider-anchor]");
+      const heroSection = document.getElementById("hero");
+      const content =
+        document.getElementById("hero-pillars") ??
+        document.getElementById("services");
+      if (!anchor || !heroSection || !content) return;
+
+      const contentBox = content.getBoundingClientRect();
+      const L = Math.max(10, Math.round(contentBox.left / 2));
+      const R = Math.min(vw - 10, Math.round((contentBox.right + vw) / 2));
+      const mobile = vw < 760;
+      // The lane is a hard ceiling on the trunk-walking rig's size (same idea
+      // as the original design's corridor math): fill as much of the margin
+      // as will fit without clipping, up to a cap so it doesn't dominate wide
+      // viewports.
+      const trunkBudget = (L - LANE_EDGE) / RIG_HALF_SPAN;
+      const trunkScale = Math.max(
+        TRUNK_SCALE_MIN,
+        Math.min(mobile ? TRUNK_SCALE_MAX_MOBILE : TRUNK_SCALE_MAX_DESKTOP, trunkBudget),
+      );
+
+      // --- the spider's intro: off-screen beyond the hero's corner, down to the anchor ---
+      const heroBox = docBox(heroSection);
+      const anchorBox = docBox(anchor);
+      const heroMobile = heroBox.w < 1024;
+      const heroScale = Math.max(
+        HERO_SCALE_MIN,
+        Math.min(HERO_SCALE_MAX, (Math.min(anchorBox.w, anchorBox.h) / RIG_SPAN) * 0.82),
+      );
+      const tx = Math.round(anchorBox.cx);
+      const ty = Math.round(anchorBox.y + anchorBox.h / 2);
+      const sx = heroMobile ? Math.min(heroBox.x + heroBox.w + 40, tx + heroBox.w * 0.3) : heroBox.x + heroBox.w + 90;
+      const sy = heroBox.y - 80;
+      const cx = heroMobile ? tx + (sx - tx) * 0.2 : tx + (sx - tx) * 0.22;
+      const cy = sy + (ty - sy) * 0.18;
+      const introPts: [number, number][] = [];
+      for (let i = 0; i <= 12; i++) {
+        const t = i / 12;
+        const u = 1 - t;
+        introPts.push([u * u * sx + 2 * u * t * cx + t * t * tx, u * u * sy + 2 * u * t * cy + t * t * ty]);
+      }
+
+      // --- the trunk: from the anchor, down through every section ---
+      const raw: [number, number][] = [...introPts];
+      let x = tx;
+      let y = ty;
+      const vTo = (ny: number) => {
+        y = Math.max(y, ny);
+        raw.push([x, y]);
+      };
+      const hTo = (nx: number) => {
+        x = nx;
+        raw.push([x, y]);
+      };
+      const lengthSoFar = () => {
+        let len = 0;
+        for (let i = 1; i < raw.length; i++)
+          len +=
+            Math.abs(raw[i][0] - raw[i - 1][0]) +
+            Math.abs(raw[i][1] - raw[i - 1][1]);
+        return len;
+      };
+
+      const branches: Branch[] = [];
+      const pads: Pad[] = [];
+      const targets: Target[] = [];
+
+      const corner = () => pads.push({ x, y, r: 3, atLen: lengthSoFar() });
+      const cross = (toX: number, atY: number) => {
+        vTo(atY);
+        corner();
+        hTo(toX);
+        corner();
+      };
+
+      // Taps every row of cards in a grid: a bus in the gap above the row and a
+      // short drop onto each card, nearest card first. Stops 3px shy of the
+      // card's top so sub-pixel measurement drift never pokes inside it.
+      const tapGrid = (
+        container: Element | null,
+        opts: { selector?: string; light?: boolean } = {},
+      ) => {
+        if (!container) return;
+        const { selector = "[data-mascot-card]", light = true } = opts;
+        const cards = Array.from(container.querySelectorAll<HTMLElement>(selector))
+          .map((el) => ({ el, box: docBox(el) }))
+          .filter((c) => c.box.w > 0);
+        const rows: { top: number; bottom: number; items: typeof cards }[] = [];
+        for (const c of cards.sort((a, b) => a.box.y - b.box.y)) {
+          const row = rows.find((r) => Math.abs(r.top - c.box.y) < 12);
+          if (row) {
+            row.items.push(c);
+            row.bottom = Math.max(row.bottom, c.box.b);
+          } else rows.push({ top: c.box.y, bottom: c.box.b, items: [c] });
+        }
+        rows.forEach((row, ri) => {
+          const jy =
+            ri === 0 ? row.top - 26 : (rows[ri - 1].bottom + row.top) / 2;
+          vTo(jy);
+          pads.push({ x, y: jy, r: 3, atLen: lengthSoFar() });
+          const lane = x;
+          row.items
+            .sort(
+              (a, b) => Math.abs(a.box.cx - lane) - Math.abs(b.box.cx - lane),
+            )
+            .forEach((c, i) => {
+              const targetY = c.box.y - 3;
+              const len = Math.abs(c.box.cx - lane) + (targetY - jy);
+              const index = branches.length;
+              branches.push({
+                d: `M${lane} ${jy}H${c.box.cx}V${targetY}`,
+                len,
+                startY: jy + Math.min(i, 3) * BRANCH_STAGGER,
+              });
+              pads.push({ x: c.box.cx, y: targetY, r: 3.5, branch: index });
+              if (light) targets.push({ el: c.el, branch: index });
+            });
+          vTo(row.bottom + 8);
+        });
+      };
+
+      const section = (id: string) => document.getElementById(id);
+
+      // 1. down from the anchor, then across into the left lane
+      const pillars = section("hero-pillars");
+      cross(L, pillars ? docBox(pillars).y - 74 : anchorBox.b + 40);
+
+      // 2. hero pillars, left lane
+      tapGrid(pillars);
+
+      // 2.5 how-we-think — the rig dwells at the web's centre while it's
+      // woven step by step, then again while a few insects fly in and stick.
+      const webZone = (() => {
+        const weaveSection = document.getElementById("web-weave");
+        const anchorEl = document.querySelector("#web-weave [data-web-anchor]");
+        if (!weaveSection || !anchorEl) return null;
+        const box = docBox(anchorEl);
+        const r = Math.min(box.w, box.h) * 0.42;
+        const webGeo = buildWeb(box.cx, box.y + box.h * 0.5, r, 10);
+        // The anchor is the tallest item in a vertically-centred row, so its
+        // own top sits well below where the section (and its text) actually
+        // starts. Timing the animation off the SECTION's bounds instead of
+        // the anchor's keeps it in sync with when the reader can see it.
+        const sectionBox = docBox(weaveSection);
+        const top = sectionBox.y;
+        const bottom = sectionBox.b;
+        cross(box.cx, top);
+        vTo(bottom);
+        cross(L, bottom + 20);
+        return {
+          geo: webGeo,
+          top,
+          bottom,
+          stepEls: Array.from(document.querySelectorAll<HTMLElement>("#web-weave [data-weave-step]")),
+        };
+      })();
+
+      // 2.6 problems-we-solve — a grid of cocoon icons, one per problem; the
+      // rig dwells at the grid's centre again while they're spun in turn.
+      const wrapZone = (() => {
+        const wrapSection = document.getElementById("problems-we-solve");
+        const cardEls = Array.from(document.querySelectorAll<HTMLElement>("#problems-we-solve [data-wrap-card]"));
+        if (!wrapSection || !cardEls.length) return null;
+        const sectionBox = docBox(wrapSection);
+        const top = sectionBox.y;
+        const bottom = sectionBox.b;
+        const cards = cardEls.map((el) => {
+          const b = docBox(el);
+          return { cx: b.cx, cy: b.y + b.h / 2, size: Math.min(b.w, b.h) };
+        });
+        const gridCx = cards.reduce((sum, c) => sum + c.cx, 0) / cards.length;
+        cross(gridCx, top);
+        vTo(bottom);
+        cross(L, bottom + 20);
+        return {
+          top,
+          bottom,
+          cards,
+          tagEls: Array.from(document.querySelectorAll<HTMLElement>("#problems-we-solve [data-mascot-tag]")),
+        };
+      })();
+
+      // 3. services, left lane
+      tapGrid(section("services"));
+
+      // 4. trusted / why — cross to the right lane at the section's top padding
+      const trusted = section("trusted");
+      if (trusted) cross(R, docBox(trusted).y + 28);
+      tapGrid(section("trusted-grid"));
+      tapGrid(section("why-cards"));
+
+      // 5. process — the trace becomes the timeline rail, then exits left
+      const steps = section("process-steps");
+      const nodes = Array.from(
+        document.querySelectorAll<HTMLElement>("#process [data-mascot-node]"),
+      );
+      if (steps && nodes.length) {
+        const stepsBox = docBox(steps);
+        const spineX = docBox(nodes[0]).cx;
+        cross(spineX, stepsBox.y - 36);
+        for (const node of nodes) {
+          const nb = docBox(node);
+          vTo(nb.y + nb.h / 2);
+          targets.push({ el: node, y: nb.y + nb.h / 2 });
+        }
+        for (const card of Array.from(
+          document.querySelectorAll<HTMLElement>("#process [data-mascot-step]"),
+        )) {
+          const cb = docBox(card);
+          targets.push({ el: card, y: cb.y + cb.h / 2 });
+        }
+        cross(L, stepsBox.b + 28);
+      }
+
+      // 6. results / portfolio, left lane
+      tapGrid(section("results-grid"));
+      tapGrid(section("portfolio-grid"));
+
+      // 7. testimonials / stack / blog, right lane
+      const testimonials = section("testimonials") ?? section("stack");
+      if (testimonials) cross(R, docBox(testimonials).y + 28);
+      tapGrid(section("testimonials-grid"));
+      tapGrid(section("stack-grid"));
+      tapGrid(section("blog-grid"));
+
+      // 8. faq — side taps into each row
+      for (const row of Array.from(
+        document.querySelectorAll<HTMLElement>("[data-faq-row]"),
+      )) {
+        const rb = docBox(row);
+        const jy = rb.y + Math.min(30, rb.h / 2);
+        vTo(jy);
+        const lane = x;
+        const edge = lane > rb.cx ? rb.r : rb.x;
+        const index = branches.length;
+        branches.push({
+          d: `M${lane} ${jy}H${edge}`,
+          len: Math.abs(edge - lane),
+          startY: jy,
+        });
+        pads.push({ x: edge, y: jy, r: 3, branch: index });
+      }
+
+      // 9. cta — turn in above the card and light it
+      const cta = section("cta-card");
+      if (cta) {
+        const cb = docBox(cta);
+        cross(cb.cx, cb.y - 72);
+        vTo(cb.y);
+        pads.push({ x, y, r: 6, atLen: lengthSoFar() });
+        targets.push({ el: cta, y: cb.y });
+      }
+
+      // 10. footer — a rail above the columns, a stub into each, and the
+      // trace's terminus on the bottom bar.
+      const footerCols = section("footer-cols");
+      const footerBar = section("footer-bar");
+      if (footerCols) {
+        cross(L, docBox(footerCols).y - 30);
+        tapGrid(footerCols, { selector: ":scope > *", light: false });
+      }
+      if (footerBar) {
+        const bar = docBox(footerBar);
+        vTo(bar.y + bar.h / 2);
+        pads.push({ x, y, r: 6, atLen: lengthSoFar() });
+      }
+
+      // The playhead at scroll 0 — nothing in the trunk is drawn until the
+      // reader scrolls (the intro plays on its own timer regardless).
+      const revealFrom = window.innerHeight * 0.62;
+      // …and it runs out at the page bottom, so a branch low on the page has
+      // to start early enough to finish.
+      const lastPlay = document.documentElement.scrollHeight - 24;
+      for (const b of branches) {
+        b.startY = Math.max(
+          revealFrom,
+          Math.min(b.startY, lastPlay - branchDuration(b.len)),
+        );
+      }
+
+      const trace = buildTrace(raw, revealFrom);
+      const introCount = introPts.length;
+      const introLen = trace.cum[introCount - 1];
+      const next: Geometry = {
+        trace,
+        branches,
+        pads,
+        docHeight: document.documentElement.scrollHeight,
+        introPathD: pathD(trace.points.slice(0, introCount)),
+        introLen,
+        introEndAngle: trace.at(introLen).a,
+        trunkPathD: pathD(trace.points.slice(introCount - 1)),
+        trunkLen: trace.length - introLen,
+        heroScale,
+        heroMobile,
+        trunkScale,
+        webZone,
+        wrapZone,
+      };
+      geoRef.current = next;
+      targetsRef.current = targets;
+      setGeo(next);
+
+      // Cards/steps animate into place on scroll-reveal (translate/scale from
+      // Framer Motion); a card measured before that settles gets a stale box,
+      // which is what let branches land inside a card instead of on its edge.
+      // Re-measure shortly after anything we care about actually reveals.
+      revealObserver?.disconnect();
+      const watched = document.querySelectorAll<HTMLElement>(
+        "[data-mascot-card], [data-mascot-step], [data-mascot-node]",
+      );
+      if (watched.length) {
+        revealObserver = new IntersectionObserver(
+          (entries) => {
+            let any = false;
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                revealObserver?.unobserve(entry.target);
+                any = true;
+              }
+            }
+            if (any) {
+              if (reobserveTimer) clearTimeout(reobserveTimer);
+              // Longer than the 0.55s reveal transition, so the re-measure
+              // reads the settled position, not mid-animation.
+              reobserveTimer = setTimeout(relayout, 650);
+            }
+          },
+          { rootMargin: "0px 0px -10% 0px" },
+        );
+        watched.forEach((el) => revealObserver!.observe(el));
+      }
+    }
+
+    function tick() {
+      const g = geoRef.current;
+      if (!g) return;
+      const vh = window.innerHeight;
+      const scrollY = window.scrollY;
+      // The playhead normally leads the viewport's top by 62% of its height,
+      // which leaves the last 38% — the footer — forever out of reach. Over
+      // the final screenful it eases down to the viewport's bottom edge so the
+      // trace finishes exactly as the page does.
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
+      const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+      const tail =
+        clamp01((scrollY - (maxScroll - vh)) / vh) * clamp01(scrollY / maxScroll);
+      const playY = scrollY + vh * (0.62 + 0.38 * tail);
+      smoothY =
+        reduced || smoothY < 0
+          ? reduced
+            ? playY
+            : 0
+          : smoothY + (playY - smoothY) * 0.16;
+
+      const rawShown = g.trace.dAtY(smoothY);
+
+      // Intro plays on its own clock; scrolling can only push the spider
+      // further than the intro has reached, never hold it back.
+      const introT = reduced ? 1 : Math.min(1, (performance.now() - introStart) / INTRO_MS);
+      const introEase = 1 - Math.pow(1 - introT, 3);
+      const introD = introEase * g.introLen;
+      const d = Math.max(introD, rawShown);
+
+      const introProgress = g.introLen > 0 ? Math.min(1, Math.max(introEase, rawShown / g.introLen)) : 1;
+      if (introLineRef.current) {
+        introLineRef.current.style.strokeDashoffset = String(g.introLen * (1 - introProgress));
+      }
+
+      const trunkShown = Math.max(0, Math.min(g.trunkLen, rawShown - g.introLen));
+      for (const el of [trunkLitRef.current, trunkGlowRef.current]) {
+        if (el) el.style.strokeDashoffset = String(Math.max(0, g.trunkLen - trunkShown));
+      }
+
+      const branchP = g.branches.map((b) =>
+        Math.max(0, Math.min(1, (smoothY - b.startY) / branchDuration(b.len))),
+      );
+      branchP.forEach((p, i) => {
+        const el = branchEls.current[i];
+        if (el) el.style.strokeDashoffset = String(g.branches[i].len * (1 - p));
+      });
+
+      g.pads.forEach((pad, i) => {
+        const el = padEls.current[i];
+        if (!el) return;
+        const on =
+          pad.branch !== undefined
+            ? branchP[pad.branch] >= 1
+            : rawShown >= (pad.atLen ?? 0) - 1;
+        el.setAttribute("fill", on ? MASCOT_ACCENT : "#050505");
+        el.setAttribute("opacity", on ? "1" : "0");
+      });
+
+      for (const t of targetsRef.current) {
+        const on =
+          t.branch !== undefined ? branchP[t.branch] >= 1 : smoothY >= (t.y ?? 0);
+        const v = on ? "1" : "0";
+        if (t.el.dataset.mascotLit !== v) t.el.dataset.mascotLit = v;
+      }
+
+      // "How We Think": the web is woven step by step, then a few anonymous
+      // insects fly in and stick — purely illustrative of the structure.
+      if (g.webZone) {
+        const zone = g.webZone;
+        const p = clamp01((smoothY - zone.top) / Math.max(1, zone.bottom - zone.top));
+        const envelope = Math.max(0, Math.min(1, p * 6) * (1 - Math.max(0, p - 1) / 0.25));
+        if (webGroupRef.current) webGroupRef.current.style.opacity = String(envelope);
+
+        // Weaving: frame, then spokes, then the capture spiral — narrated by
+        // the step list, each item lighting up as its stage completes.
+        const weaveP = clamp01(p / 0.55);
+        const rv = webReveal(zone.geo, weaveP);
+        if (webFrameRef.current) webFrameRef.current.style.strokeDashoffset = String(rv.frameOffset);
+        if (webCaptureRef.current) webCaptureRef.current.style.strokeDashoffset = String(rv.captureOffset);
+        rv.spokeOffsets.forEach((off, i) => {
+          const el = webSpokeRefs.current[i];
+          if (el) el.style.strokeDashoffset = String(off);
+        });
+        const stepCount = zone.stepEls.length || 1;
+        zone.stepEls.forEach((el, i) => {
+          const on = weaveP >= (i + 1) / stepCount - 0.001;
+          const v = on ? "1" : "0";
+          if (el.dataset.mascotLit !== v) el.dataset.mascotLit = v;
+        });
+
+        // Catching: once the web is mostly built, a few insects fly in and
+        // land on its rim in sequence.
+        const bugP = clamp01((p - 0.45) / 0.55);
+        const bugs = computeBugs(zone.geo, HOW_WE_THINK_BUG_COUNT, bugP);
+        bugs.forEach((bug, i) => {
+          const el = webBugRefs.current[i];
+          if (el) {
+            el.setAttribute(
+              "transform",
+              `translate(${bug.x.toFixed(1)} ${bug.y.toFixed(1)}) scale(${bug.scale.toFixed(3)})`,
+            );
+            el.setAttribute("opacity", String(bug.opacity));
+          }
+        });
+      }
+
+      // "Problems We Solve": one cocoon icon per problem, spun ring by ring,
+      // one cocoon at a time, as the rig works its way across the grid.
+      if (g.wrapZone) {
+        const zone = g.wrapZone;
+        const p = clamp01((smoothY - zone.top) / Math.max(1, zone.bottom - zone.top));
+        const envelope = Math.max(0, Math.min(1, p * 6) * (1 - Math.max(0, p - 1) / 0.25));
+        if (wrapGroupRef.current) wrapGroupRef.current.style.opacity = String(envelope);
+
+        const states = computeCocoonGrid(zone.cards.length, RINGS_PER_COCOON, p);
+        let solved = 0;
+        states.forEach((state, i) => {
+          state.ringOffsets.forEach((off, r) => {
+            const el = cocoonRingRefs.current[i]?.[r];
+            if (el) el.style.strokeDashoffset = String(off);
+          });
+          const activeEl = cocoonActiveRefs.current[i];
+          if (activeEl) activeEl.style.opacity = state.active ? "0.3" : "0";
+          const tag = zone.tagEls[i];
+          if (tag) {
+            const v = state.done ? "1" : "0";
+            if (tag.dataset.mascotLit !== v) tag.dataset.mascotLit = v;
+          }
+          if (state.done) solved++;
+        });
+        if (solved !== lastProblemsSolvedRef.current) {
+          lastProblemsSolvedRef.current = solved;
+          mascotBus.setMeta("problems-solved", { count: solved, total: states.length });
+        }
+      }
+
+      // The rig: large and resting at the hero anchor until it has somewhere
+      // to walk to, then it shrinks down to trunk scale as it heads off —
+      // and parks again, idling at the centre of either web scene, while
+      // it's in frame.
+      const atRest = Math.abs(d - g.introLen) < 0.5;
+      const parkedAtWeb =
+        !!g.webZone && smoothY >= g.webZone.top && smoothY <= g.webZone.bottom && !atRest;
+      const parkedAtWrap =
+        !!g.wrapZone && smoothY >= g.wrapZone.top && smoothY <= g.wrapZone.bottom && !atRest;
+      const parked = atRest || parkedAtWeb || parkedAtWrap;
+      const moving = !reduced && !parked && Math.abs(d - prevD) > 0.3;
+      prevD = d;
+      const scale = d <= g.introLen + 1 ? g.heroScale : g.trunkScale;
+      const now = performance.now();
+      const sway = Math.sin(now / 760) * 0.06;
+
+      setSnapshot(
+        rig.update(g.trace, d, {
+          scale,
+          moving,
+          idle: parked || !moving,
+          heading: reduced
+            ? undefined
+            : atRest
+              ? g.introEndAngle + sway
+              : parkedAtWeb
+                ? Math.PI / 2 + sway
+                : undefined,
+          reach: atRest && finePointer && !g.heroMobile ? mouseDoc : null,
+          snap: reduced,
+        }),
+      );
+    }
+
+    const stopSettle = settleThenLayout(
+      () => document.documentElement.clientWidth,
+      () => {
+        layout();
+        tick();
+      },
+    );
+    const relayout = createResizeDebouncer(() => {
+      layout();
+      tick();
+    }, 80);
+    const resizeObserver = new ResizeObserver(relayout);
+    resizeObserver.observe(document.body);
+
+    let lastPortfolioKey = "";
+    const unsubscribeBus = mascotBus.subscribe(() => {
+      const meta = mascotBus.getMeta<{ filter: string; count: number }>(
+        "portfolio",
+      );
+      const key = meta ? `${meta.filter}:${meta.count}` : "";
+      if (key !== lastPortfolioKey) {
+        lastPortfolioKey = key;
+        relayout();
+      }
+    });
+
+    const stopTick = startTickLoop(tick);
+    if (reduced) window.addEventListener("scroll", tick, { passive: true });
+
+    return () => {
+      stopSettle();
+      resizeObserver.disconnect();
+      revealObserver?.disconnect();
+      if (reobserveTimer) clearTimeout(reobserveTimer);
+      unsubscribeBus();
+      stopTick();
+      window.removeEventListener("scroll", tick);
+      window.removeEventListener("pointermove", onMove);
+    };
+  }, []);
+
+  if (!geo) return null;
+
+  return (
+    <svg
+      aria-hidden="true"
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: "100%",
+        height: geo.docHeight,
+        pointerEvents: "none",
+        overflow: "visible",
+        zIndex: -1,
+      }}
+    >
+      <defs>
+        <RigGlowFilterDefs />
+      </defs>
+      {/* Only the drawn part of the circuit is ever rendered — no preview of
+          where the trace is headed. */}
+      <g fill="none" strokeLinejoin="miter">
+        <path
+          ref={introLineRef}
+          d={geo.introPathD}
+          stroke={MASCOT_ACCENT}
+          strokeWidth={1}
+          opacity={0.55}
+          strokeDasharray={geo.introLen}
+          strokeDashoffset={geo.introLen}
+        />
+        <path
+          ref={trunkGlowRef}
+          d={geo.trunkPathD}
+          stroke={MASCOT_ACCENT}
+          strokeWidth={6}
+          opacity={0.18}
+          strokeDasharray={geo.trunkLen}
+          strokeDashoffset={geo.trunkLen}
+        />
+        <path
+          ref={trunkLitRef}
+          d={geo.trunkPathD}
+          stroke={MASCOT_ACCENT}
+          strokeWidth={1.6}
+          strokeDasharray={geo.trunkLen}
+          strokeDashoffset={geo.trunkLen}
+        />
+        {geo.branches.map((b, i) => (
+          <path
+            key={`b${i}`}
+            ref={(el) => {
+              branchEls.current[i] = el;
+            }}
+            d={b.d}
+            stroke={MASCOT_ACCENT}
+            strokeWidth={1.2}
+            strokeDasharray={b.len}
+            strokeDashoffset={b.len}
+          />
+        ))}
+      </g>
+      {geo.pads.map((p, i) => (
+        <circle
+          key={`p${i}`}
+          ref={(el) => {
+            padEls.current[i] = el;
+          }}
+          cx={p.x}
+          cy={p.y}
+          r={p.r}
+          stroke={MASCOT_ACCENT}
+          strokeWidth={1.2}
+          fill="#050505"
+          opacity={0}
+        />
+      ))}
+      {geo.webZone && (
+        <g ref={webGroupRef} fill="none" strokeLinejoin="round" opacity={0}>
+          <path
+            ref={webFrameRef}
+            d={geo.webZone.geo.frame.d}
+            stroke={MASCOT_ACCENT}
+            strokeWidth={1}
+            opacity={0.8}
+            strokeDasharray={geo.webZone.geo.frame.len}
+            strokeDashoffset={geo.webZone.geo.frame.len}
+          />
+          {geo.webZone.geo.spokes.map((s, i) => (
+            <path
+              key={`ws${i}`}
+              ref={(el) => {
+                webSpokeRefs.current[i] = el;
+              }}
+              d={s.d}
+              stroke={MASCOT_ACCENT}
+              strokeWidth={0.9}
+              opacity={0.55}
+              strokeDasharray={s.len}
+              strokeDashoffset={s.len}
+            />
+          ))}
+          <path
+            ref={webCaptureRef}
+            d={geo.webZone.geo.capture.d}
+            stroke={MASCOT_ACCENT}
+            strokeWidth={1.1}
+            strokeDasharray={geo.webZone.geo.capture.len}
+            strokeDashoffset={geo.webZone.geo.capture.len}
+          />
+          {Array.from({ length: HOW_WE_THINK_BUG_COUNT }).map((_, i) => (
+            <g
+              key={`bug${i}`}
+              ref={(el) => {
+                webBugRefs.current[i] = el;
+              }}
+              opacity={0}
+            >
+              <circle r={4} stroke={MASCOT_ACCENT} strokeWidth={1.2} fill="#050505" />
+              <circle r={1.4} fill={MASCOT_ACCENT} stroke="none" />
+            </g>
+          ))}
+        </g>
+      )}
+      {geo.wrapZone && (
+        <g ref={wrapGroupRef} fill="none" strokeLinejoin="round" opacity={0}>
+          {geo.wrapZone.cards.map((card, i) => {
+            const r0 = card.size * 0.13;
+            const step = card.size * 0.09;
+            return (
+              <g key={`cocoon${i}`} transform={`translate(${card.cx.toFixed(1)} ${card.cy.toFixed(1)})`}>
+                {/* A soft pulse behind whichever cocoon is currently being spun. */}
+                <circle
+                  ref={(el) => {
+                    cocoonActiveRefs.current[i] = el;
+                  }}
+                  r={r0 + step * (RINGS_PER_COCOON - 1) + 10}
+                  stroke={MASCOT_ACCENT}
+                  strokeWidth={1}
+                  opacity={0}
+                  className="nl-cocoon-spin"
+                />
+                {Array.from({ length: RINGS_PER_COCOON }).map((_, r) => (
+                  <circle
+                    key={`ring${i}-${r}`}
+                    ref={(el) => {
+                      if (!cocoonRingRefs.current[i]) cocoonRingRefs.current[i] = [];
+                      cocoonRingRefs.current[i][r] = el;
+                    }}
+                    r={r0 + step * r}
+                    stroke={MASCOT_ACCENT}
+                    strokeWidth={1.3}
+                    opacity={0.85}
+                    pathLength={100}
+                    strokeDasharray={100}
+                    strokeDashoffset={100}
+                  />
+                ))}
+              </g>
+            );
+          })}
+        </g>
+      )}
+      {snapshot && <RigSvg snapshot={snapshot} />}
+    </svg>
+  );
+}

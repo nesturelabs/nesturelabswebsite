@@ -4,9 +4,12 @@ import { ServicesGrid } from "@/components/sections/ServicesGrid";
 
 export function Services({ content }: { content: SiteContent }) {
   return (
-    <section id="services" className="mx-auto max-w-[1440px] px-5 py-16 sm:px-10 lg:px-20">
+    <section id="services" className="mx-auto max-w-[1440px] px-5 py-20 sm:px-10 lg:px-20">
       <Reveal>
-        <div className="font-mono text-[10.5px] tracking-[0.22em] text-accent">OUR SERVICES</div>
+        <div className="flex items-center gap-2.5 font-mono text-[10.5px] tracking-[0.22em] text-accent">
+          <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_#E50914]" />
+          OUR SERVICES
+        </div>
         <h2 className="mt-4 max-w-[26ch] font-heading text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] lg:text-[50px]">
           Our Services Tailored for Your Success
         </h2>

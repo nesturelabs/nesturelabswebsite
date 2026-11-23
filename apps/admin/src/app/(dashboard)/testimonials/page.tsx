@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { prisma } from "@nesturelabs/db";
+import * as db from "@nesturelabs/db/admin";
 import { Button, Card } from "@nesturelabs/ui";
 import { deleteTestimonial } from "@/lib/actions";
 
 export default async function TestimonialsPage() {
-  const testimonials = await prisma.testimonial.findMany({ orderBy: { order: "asc" } });
+  const testimonials = await db.listTestimonials();
 
   return (
     <div>

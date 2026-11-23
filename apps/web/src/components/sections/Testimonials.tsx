@@ -22,17 +22,21 @@ export function Testimonials({ testimonials }: { testimonials: TestimonialRecord
   if (testimonials.length === 0) return null;
 
   return (
-    <section id="testimonials" className="mx-auto max-w-[1440px] px-5 py-16 sm:px-10 lg:px-20">
+    <section id="testimonials" className="mx-auto max-w-[1440px] px-5 py-20 sm:px-10 lg:px-20">
       <Reveal>
-        <div className="font-mono text-[10.5px] tracking-[0.22em] text-accent">WHAT OUR CLIENTS SAY</div>
+        <div className="flex items-center gap-2.5 font-mono text-[10.5px] tracking-[0.22em] text-accent">
+          <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_#E50914]" />
+          WHAT OUR CLIENTS SAY
+        </div>
         <h2 className="mt-4 max-w-[22ch] font-heading text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] lg:text-[50px]">
           Reviewed by the people we shipped for.
         </h2>
       </Reveal>
-      <RevealGroup className="mt-20 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" stagger={0.08}>
+      <RevealGroup id="testimonials-grid" className="mt-20 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" stagger={0.08}>
         {testimonials.map((t, i) => (
           <motion.figure
             key={t.id}
+            data-mascot-card
             variants={revealItem}
             onMouseEnter={() => setActive(i)}
             animate={{ y: active === i ? -6 : 0, borderColor: active === i ? "#E50914" : "#26262B" }}
@@ -44,7 +48,12 @@ export function Testimonials({ testimonials }: { testimonials: TestimonialRecord
             </div>
             <blockquote className="m-0 text-[15px] leading-[1.65] text-foreground">&ldquo;{t.quote}&rdquo;</blockquote>
             <figcaption className="mt-auto flex items-center gap-3">
-              <div className="h-[38px] w-[38px] flex-none rounded-full border border-border bg-[#0E0E0F]" aria-hidden />
+              <div
+                aria-hidden
+                className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-full border border-border bg-[#0E0E0F] font-heading text-[13px] font-semibold text-accent-bright"
+              >
+                {t.clientName.charAt(0)}
+              </div>
               <div>
                 <div className="text-[13.5px] font-medium">{t.clientName}</div>
                 <div className="font-mono text-[9.5px] tracking-[0.14em] text-muted">

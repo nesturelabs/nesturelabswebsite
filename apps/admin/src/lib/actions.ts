@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { siteContentSchema } from "@nesturelabs/content";
+import * as db from "@nesturelabs/db/admin";
 import { auth } from "@/auth";
-import { prisma } from "@nesturelabs/db";
 
 async function requireAuth() {
   const session = await auth();
@@ -30,9 +31,9 @@ export async function saveProject(id: string | null, formData: FormData) {
   const data = projectSchema.parse({ ...raw, published: formData.get("published") === "on" });
 
   if (id) {
-    await prisma.project.update({ where: { id }, data });
+    await db.updateProject(id, data);
   } else {
-    await prisma.project.create({ data });
+    await db.createProject(data);
   }
   revalidatePath("/projects");
   redirect("/projects");
@@ -40,7 +41,7 @@ export async function saveProject(id: string | null, formData: FormData) {
 
 export async function deleteProject(id: string) {
   await requireAuth();
-  await prisma.project.delete({ where: { id } });
+  await db.deleteProject(id);
   revalidatePath("/projects");
 }
 
@@ -61,9 +62,9 @@ export async function saveTestimonial(id: string | null, formData: FormData) {
   const data = testimonialSchema.parse({ ...raw, published: formData.get("published") === "on" });
 
   if (id) {
-    await prisma.testimonial.update({ where: { id }, data });
+    await db.updateTestimonial(id, data);
   } else {
-    await prisma.testimonial.create({ data });
+    await db.createTestimonial(data);
   }
   revalidatePath("/testimonials");
   redirect("/testimonials");
@@ -71,7 +72,7 @@ export async function saveTestimonial(id: string | null, formData: FormData) {
 
 export async function deleteTestimonial(id: string) {
   await requireAuth();
-  await prisma.testimonial.delete({ where: { id } });
+  await db.deleteTestimonial(id);
   revalidatePath("/testimonials");
 }
 
@@ -88,9 +89,9 @@ export async function saveFaq(id: string | null, formData: FormData) {
   const data = faqSchema.parse({ ...raw, published: formData.get("published") === "on" });
 
   if (id) {
-    await prisma.faqItem.update({ where: { id }, data });
+    await db.updateFaq(id, data);
   } else {
-    await prisma.faqItem.create({ data });
+    await db.createFaq(data);
   }
   revalidatePath("/faq");
   redirect("/faq");
@@ -98,13 +99,13 @@ export async function saveFaq(id: string | null, formData: FormData) {
 
 export async function deleteFaq(id: string) {
   await requireAuth();
-  await prisma.faqItem.delete({ where: { id } });
+  await db.deleteFaq(id);
   revalidatePath("/faq");
 }
 
 export async function deleteMessage(id: string) {
   await requireAuth();
-  await prisma.contactSubmission.delete({ where: { id } });
+  await db.deleteContactSubmission(id);
   revalidatePath("/messages");
 }
 
@@ -113,11 +114,13 @@ export async function updateSiteSettings(formData: FormData) {
   const raw = formData.get("content");
   if (typeof raw !== "string") throw new Error("Missing content payload");
 
-  const parsed = JSON.parse(raw);
-  await prisma.siteSettings.upsert({
-    where: { id: "main" },
-    update: { content: parsed },
-    create: { id: "main", content: parsed },
-  });
+  // Reject content the public site can't render: it would otherwise silently
+  // fall back to the defaults the moment this save went live.
+  const parsed = siteContentSchema.safeParse(JSON.parse(raw));
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(`Site content is invalid at "${issue.path.join(".")}": ${issue.message}`);
+  }
+  await db.saveSiteSettings(parsed.data);
   revalidatePath("/settings");
 }

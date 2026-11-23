@@ -15,8 +15,12 @@ export function Cta({ content }: { content: SiteContent }) {
         }}
       />
       <div className="relative mx-auto flex max-w-[1440px] justify-center">
-        <Reveal y={28} className="w-full max-w-[680px]">
-          <div className="flex flex-col items-center gap-5 rounded-[24px] border border-border bg-[#0C0C0E]/[.94] p-10 text-center backdrop-blur-xl sm:p-12">
+        <Reveal y={28} className="relative w-full max-w-[680px]">
+          <div
+            id="cta-card"
+            data-mascot-card
+            className="flex flex-col items-center gap-5 rounded-[24px] border border-border bg-[#0C0C0E]/[.94] p-10 text-center backdrop-blur-xl sm:p-12"
+          >
             <h2 className="max-w-[22ch] font-heading text-[34px] font-bold leading-[1.03] tracking-[-0.03em] lg:text-[54px]">
               {cta.headline}
             </h2>
@@ -34,6 +38,14 @@ export function Cta({ content }: { content: SiteContent }) {
               ))}
             </div>
           </div>
+          <span
+            aria-hidden
+            className="nl-cta-ripple nl-cta-ripple-1 pointer-events-none absolute inset-0 rounded-full border border-accent"
+          />
+          <span
+            aria-hidden
+            className="nl-cta-ripple nl-cta-ripple-2 pointer-events-none absolute inset-0 rounded-full border border-accent"
+          />
         </Reveal>
       </div>
     </section>

@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import { prisma } from "@nesturelabs/db";
+import * as db from "@nesturelabs/db/admin";
 import { ProjectForm } from "@/components/ProjectForm";
 
 export default async function EditProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const project = await prisma.project.findUnique({ where: { id } });
+  const project = await db.getProject(id);
   if (!project) notFound();
 
   return (

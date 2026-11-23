@@ -1,0 +1,209 @@
+import type { Database } from "./database.types";
+
+type Tables = Database["public"]["Tables"];
+type Row<T extends keyof Tables> = Tables[T]["Row"];
+type Insert<T extends keyof Tables> = Tables[T]["Insert"];
+
+// The apps work with camelCase records (and `order`, which is reserved in
+// SQL); the database uses snake_case columns and `sort_order`.
+
+export interface Project {
+  id: string;
+  title: string;
+  sector: string;
+  category: string;
+  summary: string;
+  stack: string[];
+  result: string | null;
+  imageUrl: string | null;
+  liveUrl: string | null;
+  order: number;
+  published: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ProjectInput {
+  title: string;
+  sector: string;
+  category: string;
+  summary: string;
+  stack: string[];
+  result?: string | null;
+  imageUrl?: string | null;
+  liveUrl?: string | null;
+  order: number;
+  published: boolean;
+}
+
+export interface Testimonial {
+  id: string;
+  quote: string;
+  clientName: string;
+  role: string;
+  company: string;
+  rating: number;
+  avatarUrl: string | null;
+  order: number;
+  published: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface TestimonialInput {
+  quote: string;
+  clientName: string;
+  role: string;
+  company: string;
+  rating: number;
+  avatarUrl?: string | null;
+  order: number;
+  published: boolean;
+}
+
+export interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+  order: number;
+  published: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface FaqInput {
+  question: string;
+  answer: string;
+  order: number;
+  published: boolean;
+}
+
+export interface ContactSubmission {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  source: string;
+  createdAt: Date;
+}
+
+export interface ContactInput {
+  name: string;
+  email: string;
+  message: string;
+  source?: string;
+}
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  name: string;
+  passwordHash: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** Blank optional form fields are stored as NULL, not "". */
+function optional(value: string | null | undefined): string | null {
+  return value?.trim() || null;
+}
+
+export function toProject(r: Row<"projects">): Project {
+  return {
+    id: r.id,
+    title: r.title,
+    sector: r.sector,
+    category: r.category,
+    summary: r.summary,
+    stack: r.stack,
+    result: r.result,
+    imageUrl: r.image_url,
+    liveUrl: r.live_url,
+    order: r.sort_order,
+    published: r.published,
+    createdAt: new Date(r.created_at),
+    updatedAt: new Date(r.updated_at),
+  };
+}
+
+export function projectRow(i: ProjectInput): Insert<"projects"> {
+  return {
+    title: i.title,
+    sector: i.sector,
+    category: i.category,
+    summary: i.summary,
+    stack: i.stack,
+    result: optional(i.result),
+    image_url: optional(i.imageUrl),
+    live_url: optional(i.liveUrl),
+    sort_order: i.order,
+    published: i.published,
+  };
+}
+
+export function toTestimonial(r: Row<"testimonials">): Testimonial {
+  return {
+    id: r.id,
+    quote: r.quote,
+    clientName: r.client_name,
+    role: r.role,
+    company: r.company,
+    rating: r.rating,
+    avatarUrl: r.avatar_url,
+    order: r.sort_order,
+    published: r.published,
+    createdAt: new Date(r.created_at),
+    updatedAt: new Date(r.updated_at),
+  };
+}
+
+export function testimonialRow(i: TestimonialInput): Insert<"testimonials"> {
+  return {
+    quote: i.quote,
+    client_name: i.clientName,
+    role: i.role,
+    company: i.company,
+    rating: i.rating,
+    avatar_url: optional(i.avatarUrl),
+    sort_order: i.order,
+    published: i.published,
+  };
+}
+
+export function toFaqItem(r: Row<"faq_items">): FaqItem {
+  return {
+    id: r.id,
+    question: r.question,
+    answer: r.answer,
+    order: r.sort_order,
+    published: r.published,
+    createdAt: new Date(r.created_at),
+    updatedAt: new Date(r.updated_at),
+  };
+}
+
+export function faqRow(i: FaqInput): Insert<"faq_items"> {
+  return { question: i.question, answer: i.answer, sort_order: i.order, published: i.published };
+}
+
+export function toContactSubmission(r: Row<"contact_submissions">): ContactSubmission {
+  return {
+    id: r.id,
+    name: r.name,
+    email: r.email,
+    message: r.message,
+    source: r.source,
+    createdAt: new Date(r.created_at),
+  };
+}
+
+export function toAdminUser(r: Row<"admin_users">): AdminUser {
+  return {
+    id: r.id,
+    email: r.email,
+    name: r.name,
+    passwordHash: r.password_hash,
+    createdAt: new Date(r.created_at),
+    updatedAt: new Date(r.updated_at),
+  };
+}

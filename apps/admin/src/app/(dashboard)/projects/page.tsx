@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { prisma } from "@nesturelabs/db";
+import * as db from "@nesturelabs/db/admin";
 import { Button, Card } from "@nesturelabs/ui";
 import { deleteProject } from "@/lib/actions";
 
 export default async function ProjectsPage() {
-  const projects = await prisma.project.findMany({ orderBy: { order: "asc" } });
+  const projects = await db.listProjects();
 
   return (
     <div>

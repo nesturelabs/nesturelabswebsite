@@ -1,0 +1,199 @@
+// Admin entry point — secret key, bypasses RLS. Import only from server code
+// in apps/admin (server actions, server components, Auth.js authorize()),
+// behind the admin login.
+import { fail, getAdminClient } from "./client";
+import type { Json } from "./database.types";
+import {
+  faqRow,
+  projectRow,
+  testimonialRow,
+  toAdminUser,
+  toContactSubmission,
+  toFaqItem,
+  toProject,
+  toTestimonial,
+} from "./records";
+import type {
+  AdminUser,
+  ContactSubmission,
+  FaqInput,
+  FaqItem,
+  Project,
+  ProjectInput,
+  Testimonial,
+  TestimonialInput,
+} from "./records";
+
+type CountedTable = "projects" | "testimonials" | "faq_items" | "contact_submissions";
+
+async function count(table: CountedTable): Promise<number> {
+  const { count: total, error } = await getAdminClient().from(table).select("*", { count: "exact", head: true });
+  if (error) fail(`${table} count`, error);
+  // A HEAD request against a missing table comes back as "no content", not an
+  // error, so a null count means the schema isn't there.
+  if (total === null) fail(`${table} count`, { message: "no count returned (has the migration been applied?)" });
+  return total;
+}
+
+/** A malformed id (e.g. a hand-edited URL) is "not found", not a server error. */
+function isInvalidId(error: { code?: string }): boolean {
+  return error.code === "22P02";
+}
+
+// --- Site content --------------------------------------------------------
+
+export async function getSiteSettings(): Promise<unknown> {
+  const { data, error } = await getAdminClient().from("site_settings").select("content").eq("id", "main").maybeSingle();
+  if (error) fail("site settings", error);
+  return data?.content ?? null;
+}
+
+export async function saveSiteSettings(content: unknown): Promise<void> {
+  const { error } = await getAdminClient()
+    .from("site_settings")
+    .upsert({ id: "main", content: content as Json }, { onConflict: "id" });
+  if (error) fail("save site settings", error);
+}
+
+// --- Projects ------------------------------------------------------------
+
+export async function listProjects(): Promise<Project[]> {
+  const { data, error } = await getAdminClient().from("projects").select("*").order("sort_order").order("created_at");
+  if (error) fail("projects", error);
+  return data.map(toProject);
+}
+
+export async function getProject(id: string): Promise<Project | null> {
+  const { data, error } = await getAdminClient().from("projects").select("*").eq("id", id).maybeSingle();
+  if (error) {
+    if (isInvalidId(error)) return null;
+    fail("project", error);
+  }
+  return data ? toProject(data) : null;
+}
+
+export async function createProject(input: ProjectInput): Promise<void> {
+  const { error } = await getAdminClient().from("projects").insert(projectRow(input));
+  if (error) fail("create project", error);
+}
+
+export async function updateProject(id: string, input: ProjectInput): Promise<void> {
+  const { error } = await getAdminClient().from("projects").update(projectRow(input)).eq("id", id);
+  if (error) fail("update project", error);
+}
+
+export async function deleteProject(id: string): Promise<void> {
+  const { error } = await getAdminClient().from("projects").delete().eq("id", id);
+  if (error) fail("delete project", error);
+}
+
+export const countProjects = () => count("projects");
+
+// --- Testimonials --------------------------------------------------------
+
+export async function listTestimonials(): Promise<Testimonial[]> {
+  const { data, error } = await getAdminClient().from("testimonials").select("*").order("sort_order").order("created_at");
+  if (error) fail("testimonials", error);
+  return data.map(toTestimonial);
+}
+
+export async function getTestimonial(id: string): Promise<Testimonial | null> {
+  const { data, error } = await getAdminClient().from("testimonials").select("*").eq("id", id).maybeSingle();
+  if (error) {
+    if (isInvalidId(error)) return null;
+    fail("testimonial", error);
+  }
+  return data ? toTestimonial(data) : null;
+}
+
+export async function createTestimonial(input: TestimonialInput): Promise<void> {
+  const { error } = await getAdminClient().from("testimonials").insert(testimonialRow(input));
+  if (error) fail("create testimonial", error);
+}
+
+export async function updateTestimonial(id: string, input: TestimonialInput): Promise<void> {
+  const { error } = await getAdminClient().from("testimonials").update(testimonialRow(input)).eq("id", id);
+  if (error) fail("update testimonial", error);
+}
+
+export async function deleteTestimonial(id: string): Promise<void> {
+  const { error } = await getAdminClient().from("testimonials").delete().eq("id", id);
+  if (error) fail("delete testimonial", error);
+}
+
+export const countTestimonials = () => count("testimonials");
+
+// --- FAQ -----------------------------------------------------------------
+
+export async function listFaqs(): Promise<FaqItem[]> {
+  const { data, error } = await getAdminClient().from("faq_items").select("*").order("sort_order").order("created_at");
+  if (error) fail("faq", error);
+  return data.map(toFaqItem);
+}
+
+export async function getFaq(id: string): Promise<FaqItem | null> {
+  const { data, error } = await getAdminClient().from("faq_items").select("*").eq("id", id).maybeSingle();
+  if (error) {
+    if (isInvalidId(error)) return null;
+    fail("faq entry", error);
+  }
+  return data ? toFaqItem(data) : null;
+}
+
+export async function createFaq(input: FaqInput): Promise<void> {
+  const { error } = await getAdminClient().from("faq_items").insert(faqRow(input));
+  if (error) fail("create faq entry", error);
+}
+
+export async function updateFaq(id: string, input: FaqInput): Promise<void> {
+  const { error } = await getAdminClient().from("faq_items").update(faqRow(input)).eq("id", id);
+  if (error) fail("update faq entry", error);
+}
+
+export async function deleteFaq(id: string): Promise<void> {
+  const { error } = await getAdminClient().from("faq_items").delete().eq("id", id);
+  if (error) fail("delete faq entry", error);
+}
+
+export const countFaqs = () => count("faq_items");
+
+// --- Contact messages ----------------------------------------------------
+
+export async function listContactSubmissions(): Promise<ContactSubmission[]> {
+  const { data, error } = await getAdminClient()
+    .from("contact_submissions")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) fail("contact submissions", error);
+  return data.map(toContactSubmission);
+}
+
+export async function deleteContactSubmission(id: string): Promise<void> {
+  const { error } = await getAdminClient().from("contact_submissions").delete().eq("id", id);
+  if (error) fail("delete contact submission", error);
+}
+
+export const countContactSubmissions = () => count("contact_submissions");
+
+// --- Admin users ---------------------------------------------------------
+
+export async function getAdminUserByEmail(email: string): Promise<AdminUser | null> {
+  const { data, error } = await getAdminClient()
+    .from("admin_users")
+    .select("*")
+    .eq("email", email.trim().toLowerCase())
+    .maybeSingle();
+  if (error) fail("admin user", error);
+  return data ? toAdminUser(data) : null;
+}
+
+/** Creates the admin, or resets their name/password if the email already exists. */
+export async function upsertAdminUser(input: { email: string; name: string; passwordHash: string }): Promise<void> {
+  const { error } = await getAdminClient()
+    .from("admin_users")
+    .upsert(
+      { email: input.email.trim().toLowerCase(), name: input.name, password_hash: input.passwordHash },
+      { onConflict: "email" },
+    );
+  if (error) fail("upsert admin user", error);
+}

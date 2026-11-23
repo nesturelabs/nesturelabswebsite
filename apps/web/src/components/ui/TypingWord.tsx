@@ -2,6 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 
+/**
+ * Types and deletes through `words` on its own line. Rendered as a block
+ * with a fixed min-height (2 lines, in `em` so it scales with the headline's
+ * font-size) — this is what stops the growing/shrinking text from reflowing
+ * the content below it as it types.
+ */
 export function TypingWord({ words }: { words: string[] }) {
   const [text, setText] = useState(words[0] ?? "");
   const stateRef = useRef({ w: 0, i: words[0]?.length ?? 0, deleting: false });
@@ -34,10 +40,5 @@ export function TypingWord({ words }: { words: string[] }) {
     return () => clearTimeout(timeout);
   }, [words]);
 
-  return (
-    <span className="text-accent nl-glow-text">
-      {text}
-      <span className="nl-caret ml-1.5 inline-block h-[0.78em] w-[3px] translate-y-[0.1em] bg-accent" aria-hidden="true" />
-    </span>
-  );
+  return <span className="nl-glow-text block min-h-[2.1em] text-accent">{text}</span>;
 }

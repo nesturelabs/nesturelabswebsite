@@ -4,6 +4,8 @@ import { poppins, inter, jetbrainsMono } from "@/lib/fonts";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FloatingActions } from "@/components/layout/FloatingActions";
+import { ChatWidget } from "@/components/chat/ChatWidget";
+import { MascotOverlay } from "@/components/mascot/svg/MascotOverlay";
 import { getSiteContent } from "@/lib/data";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nesturelabs.com";
@@ -83,6 +85,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {children}
         <SiteFooter content={content} />
         <FloatingActions whatsapp={content.company.whatsapp} />
+        <ChatWidget companyName={content.company.name} />
+        <MascotOverlay />
       </body>
     </html>
   );

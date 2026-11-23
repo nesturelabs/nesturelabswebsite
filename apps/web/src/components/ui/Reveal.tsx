@@ -31,13 +31,16 @@ export function RevealGroup({
   children,
   className,
   stagger = 0.08,
+  id,
 }: {
   children: ReactNode;
   className?: string;
   stagger?: number;
+  id?: string;
 }) {
   return (
     <motion.div
+      id={id}
       className={className}
       initial="hidden"
       whileInView="show"
