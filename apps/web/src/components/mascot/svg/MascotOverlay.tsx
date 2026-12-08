@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { buildTrace, pathD, type Trace } from "../engine/trace";
 import { createRig, type RigSnapshot } from "../engine/rig";
-import { buildWeb, webReveal, computeBugs, computeCocoonGrid, type WebGeometry } from "../sections/web";
+import { mkPath, type MascotPath } from "../engine/path";
+import { buildWeb, webReveal, webActiveSegment, computeBugs, computeCocoonGrid, wrapActivePose, type WebGeometry } from "../sections/web";
 import {
   settleThenLayout,
   createResizeDebouncer,
@@ -61,6 +62,14 @@ interface Geometry {
     top: number;
     bottom: number;
     stepEls: HTMLElement[];
+    /** One name per bug slot, borrowed from "Problems We Solve" so the catch
+     * reads as "the spider catches your problems" instead of anonymous dots. */
+    bugLabels: string[];
+    /** One walkable `MascotPath` per stage, same order as the step list
+     * (bridge, Y-frame, frame, radials, auxiliary spiral, capture spiral) —
+     * built once here so the rig can walk the active one's tip every tick
+     * without reconstructing it from raw points 60 times a second. */
+    walkPaths: MascotPath[];
   } | null;
   /** "Problems We Solve", further down the page: a grid of cocoon icons, one
    * per problem — the rig dwells here again while they're spun one by one. */
@@ -69,12 +78,24 @@ interface Geometry {
     bottom: number;
     tagEls: HTMLElement[];
     /** Document-space centre + size of each reserved `[data-wrap-card]` cell, same order as `tagEls`. */
-    cards: { cx: number; cy: number; size: number }[];
+    cards: { cx: number; cy: number; size: number; label: string }[];
+    /** The `[data-wrap-anchor]` grid's own centre at layout time, so each
+     * tick's live re-measurement of that (now `sticky`) element can be
+     * turned into a (dx, dy) to translate the statically-built cards onto. */
+    anchorCx: number;
+    anchorCy: number;
+    /** One walkable `MascotPath` per gap between consecutive cocoons (so
+     * `cards.length - 1` of them), each a straight line from one cocoon's
+     * centre to the next — the rig rides these to visibly travel between
+     * cocoons instead of sitting motionless at the grid's centre throughout. */
+    walkPaths: MascotPath[];
   } | null;
 }
 
 /** Anonymous insects caught mid-weave in "How We Think" — purely illustrative, not tied to the problem list. */
-const HOW_WE_THINK_BUG_COUNT = 5;
+const HOW_WE_THINK_BUG_COUNT = 3;
+/** Fraction of the web zone's scroll range spent weaving, before any bug flies in. */
+const WEB_WEAVE_FRACTION = 0.65;
 /** Concentric rings per cocoon icon in "Problems We Solve". */
 const RINGS_PER_COCOON = 4;
 
@@ -115,13 +136,33 @@ export function MascotOverlay() {
   const branchEls = useRef<(SVGPathElement | null)[]>([]);
   const padEls = useRef<(SVGCircleElement | null)[]>([]);
   const webGroupRef = useRef<SVGGElement>(null);
+  const webBridgeRef = useRef<SVGPathElement>(null);
+  const webYFrameRef = useRef<SVGPathElement>(null);
   const webFrameRef = useRef<SVGPathElement>(null);
-  const webCaptureRef = useRef<SVGPathElement>(null);
   const webSpokeRefs = useRef<(SVGPathElement | null)[]>([]);
+  const webAuxiliaryRef = useRef<SVGPathElement>(null);
+  const webCaptureRef = useRef<SVGPathElement>(null);
   const webBugRefs = useRef<(SVGGElement | null)[]>([]);
+  // The "How We Think" anchor is `position: sticky` (see HowWeThink.tsx) so
+  // its document position isn't fixed the way the rest of this file assumes
+  // — it holds still in the *viewport* while the page scrolls past it. The
+  // web's geometry is still built once in `layout()` from wherever the
+  // anchor happened to be sitting then, so every tick re-measures its live
+  // rect and `webAlignRef` holds the (dx, dy) needed to translate the
+  // statically-built web (and the rig, while parked on it) onto that live
+  // position instead.
+  const webAnchorElRef = useRef<HTMLElement | null>(null);
+  const webAlignRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
+  const parkedAtWebRef = useRef(false);
+  // Same `sticky` live-position problem as the web zone, same fix: see
+  // webAnchorElRef/webAlignRef above.
+  const wrapAnchorElRef = useRef<HTMLElement | null>(null);
+  const wrapAlignRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
+  const parkedAtWrapRef = useRef(false);
   const wrapGroupRef = useRef<SVGGElement>(null);
   const cocoonRingRefs = useRef<(SVGCircleElement | null)[][]>([]);
   const cocoonActiveRefs = useRef<(SVGCircleElement | null)[]>([]);
+  const cocoonLabelRefs = useRef<(SVGTextElement | null)[]>([]);
   const lastProblemsSolvedRef = useRef(-1);
 
   useEffect(() => {
@@ -281,7 +322,16 @@ export function MascotOverlay() {
 
       // 1. down from the anchor, then across into the left lane
       const pillars = section("hero-pillars");
-      cross(L, pillars ? docBox(pillars).y - 74 : anchorBox.b + 40);
+      // Targets the exact same y `tapGrid` below computes for this row's own
+      // bus line (row.top - 26, and here row.top === the grid's own top,
+      // since hero-pillars is one row with no extra leading padding) - not a
+      // separate, nearby-but-different y. The two used to read as one
+      // glitchy doubled stroke (~30-50px apart): both are "arrive just above
+      // the row" moves, so landing on the identical y merges them into one
+      // continuous line instead of needing to separate two parallel ones -
+      // and there's no real headroom to separate them anyway, this close
+      // under the hero's own CTA buttons.
+      cross(L, pillars ? docBox(pillars).y - 26 : anchorBox.b + 40);
 
       // 2. hero pillars, left lane
       tapGrid(pillars);
@@ -290,8 +340,9 @@ export function MascotOverlay() {
       // woven step by step, then again while a few insects fly in and stick.
       const webZone = (() => {
         const weaveSection = document.getElementById("web-weave");
-        const anchorEl = document.querySelector("#web-weave [data-web-anchor]");
+        const anchorEl = document.querySelector<HTMLElement>("#web-weave [data-web-anchor]");
         if (!weaveSection || !anchorEl) return null;
+        webAnchorElRef.current = anchorEl;
         const box = docBox(anchorEl);
         const r = Math.min(box.w, box.h) * 0.42;
         const webGeo = buildWeb(box.cx, box.y + box.h * 0.5, r, 10);
@@ -304,12 +355,32 @@ export function MascotOverlay() {
         const bottom = sectionBox.b;
         cross(box.cx, top);
         vTo(bottom);
-        cross(L, bottom + 20);
+        // No `cross(L, ...)` here: "Problems We Solve" immediately follows
+        // with its own `cross(gridCx, top)`, so detouring through the left
+        // lane first just produced a pointless left-then-right jog sitting
+        // in the blank runway below the sticky weave panel — let that next
+        // cross carry the line straight across instead.
+        // Name each caught bug after one of "Problems We Solve"'s problems
+        // (same strings already rendered there via [data-mascot-tag]) so
+        // they read as "the spider catches your problems", not just as
+        // anonymous dots.
+        const problemNames = Array.from(document.querySelectorAll<HTMLElement>("[data-mascot-tag]")).map(
+          (el) => el.dataset.mascotTag || el.textContent || "",
+        );
         return {
           geo: webGeo,
           top,
           bottom,
           stepEls: Array.from(document.querySelectorAll<HTMLElement>("#web-weave [data-weave-step]")),
+          bugLabels: Array.from({ length: HOW_WE_THINK_BUG_COUNT }, (_, i) => problemNames[i % (problemNames.length || 1)] ?? ""),
+          walkPaths: [
+            mkPath(webGeo.bridge.pts),
+            mkPath(webGeo.yFrame.pts),
+            mkPath(webGeo.frame.pts),
+            mkPath(webGeo.radialsWalk.pts),
+            mkPath(webGeo.auxiliary.pts),
+            mkPath(webGeo.capture.pts),
+          ],
         };
       })();
 
@@ -317,14 +388,17 @@ export function MascotOverlay() {
       // rig dwells at the grid's centre again while they're spun in turn.
       const wrapZone = (() => {
         const wrapSection = document.getElementById("problems-we-solve");
+        const wrapAnchorEl = document.querySelector<HTMLElement>("#problems-we-solve [data-wrap-anchor]");
         const cardEls = Array.from(document.querySelectorAll<HTMLElement>("#problems-we-solve [data-wrap-card]"));
-        if (!wrapSection || !cardEls.length) return null;
+        if (!wrapSection || !wrapAnchorEl || !cardEls.length) return null;
+        wrapAnchorElRef.current = wrapAnchorEl;
+        const anchorBox = docBox(wrapAnchorEl);
         const sectionBox = docBox(wrapSection);
         const top = sectionBox.y;
         const bottom = sectionBox.b;
         const cards = cardEls.map((el) => {
           const b = docBox(el);
-          return { cx: b.cx, cy: b.y + b.h / 2, size: Math.min(b.w, b.h) };
+          return { cx: b.cx, cy: b.y + b.h / 2, size: Math.min(b.w, b.h), label: el.dataset.wrapLabel ?? "" };
         });
         const gridCx = cards.reduce((sum, c) => sum + c.cx, 0) / cards.length;
         cross(gridCx, top);
@@ -334,6 +408,9 @@ export function MascotOverlay() {
           top,
           bottom,
           cards,
+          anchorCx: anchorBox.cx,
+          anchorCy: anchorBox.y + anchorBox.h / 2,
+          walkPaths: cards.slice(0, -1).map((c, i) => mkPath([[c.cx, c.cy], [cards[i + 1].cx, cards[i + 1].cy]])),
           tagEls: Array.from(document.querySelectorAll<HTMLElement>("#problems-we-solve [data-mascot-tag]")),
         };
       })();
@@ -436,7 +513,7 @@ export function MascotOverlay() {
         );
       }
 
-      const trace = buildTrace(raw, revealFrom);
+      const trace = buildTrace(raw, revealFrom, introPts.length);
       const introCount = introPts.length;
       const introLen = trace.cum[introCount - 1];
       const next: Geometry = {
@@ -493,6 +570,14 @@ export function MascotOverlay() {
     function tick() {
       const g = geoRef.current;
       if (!g) return;
+      // Set inside the webZone block below, read by the rig.update() branch
+      // further down: which thread's tip (if any) the rig should ride this frame.
+      let webRigPose: { path: MascotPath; d: number } | null = null;
+      let webWeaving = false;
+      // Same idea for the wrap (cocoon-grid) zone: which cocoon to be at, or
+      // which gap to be walking across, this frame.
+      let wrapRigPose: { path: MascotPath; d: number } | null = null;
+      let wrapWalking = false;
       const vh = window.innerHeight;
       const scrollY = window.scrollY;
       // The playhead normally leads the viewport's top by 62% of its height,
@@ -562,18 +647,36 @@ export function MascotOverlay() {
         const zone = g.webZone;
         const p = clamp01((smoothY - zone.top) / Math.max(1, zone.bottom - zone.top));
         const envelope = Math.max(0, Math.min(1, p * 6) * (1 - Math.max(0, p - 1) / 0.25));
-        if (webGroupRef.current) webGroupRef.current.style.opacity = String(envelope);
 
-        // Weaving: frame, then spokes, then the capture spiral — narrated by
-        // the step list, each item lighting up as its stage completes.
-        const weaveP = clamp01(p / 0.55);
+        // The anchor row is `sticky`, so its document position tracks the
+        // live scroll — re-measure it every tick and translate the (still
+        // statically-built) web geometry onto wherever it actually is now.
+        const anchorRect = webAnchorElRef.current?.getBoundingClientRect();
+        if (anchorRect) {
+          const liveCx = anchorRect.left + anchorRect.width / 2;
+          const liveCy = anchorRect.top + anchorRect.height / 2 + window.scrollY;
+          webAlignRef.current = { dx: liveCx - zone.geo.cx, dy: liveCy - zone.geo.cy };
+        }
+        if (webGroupRef.current) {
+          webGroupRef.current.style.opacity = String(envelope);
+          webGroupRef.current.style.transform = `translate(${webAlignRef.current.dx.toFixed(1)}px, ${webAlignRef.current.dy.toFixed(1)}px)`;
+        }
+
+        // Weaving: bridge, Y-frame, frame, radials, auxiliary spiral, capture
+        // spiral, in that order — narrated by the step list, each item
+        // lighting up as its stage completes. Reduced motion shows the
+        // finished web (and, below, the already-stuck bugs) with no tweening.
+        const weaveP = reduced ? 1 : clamp01(p / WEB_WEAVE_FRACTION);
         const rv = webReveal(zone.geo, weaveP);
+        if (webBridgeRef.current) webBridgeRef.current.style.strokeDashoffset = String(rv.bridgeOffset);
+        if (webYFrameRef.current) webYFrameRef.current.style.strokeDashoffset = String(rv.yFrameOffset);
         if (webFrameRef.current) webFrameRef.current.style.strokeDashoffset = String(rv.frameOffset);
-        if (webCaptureRef.current) webCaptureRef.current.style.strokeDashoffset = String(rv.captureOffset);
         rv.spokeOffsets.forEach((off, i) => {
           const el = webSpokeRefs.current[i];
           if (el) el.style.strokeDashoffset = String(off);
         });
+        if (webAuxiliaryRef.current) webAuxiliaryRef.current.style.strokeDashoffset = String(rv.auxiliaryOffset);
+        if (webCaptureRef.current) webCaptureRef.current.style.strokeDashoffset = String(rv.captureOffset);
         const stepCount = zone.stepEls.length || 1;
         zone.stepEls.forEach((el, i) => {
           const on = weaveP >= (i + 1) / stepCount - 0.001;
@@ -581,9 +684,21 @@ export function MascotOverlay() {
           if (el.dataset.mascotLit !== v) el.dataset.mascotLit = v;
         });
 
-        // Catching: once the web is mostly built, a few insects fly in and
-        // land on its rim in sequence.
-        const bugP = clamp01((p - 0.45) / 0.55);
+        // The rig rides the tip of whichever thread is actively being drawn;
+        // once the whole web is built it parks at the capture spiral's end
+        // (its innermost point, by the hub) for the bug-catching phase.
+        if (weaveP < 1) {
+          const active = webActiveSegment(zone.geo, weaveP);
+          webRigPose = { path: zone.walkPaths[active.stage], d: active.localP * active.len };
+          webWeaving = true;
+        } else {
+          webRigPose = { path: zone.walkPaths[5], d: zone.geo.capture.len };
+          webWeaving = false;
+        }
+
+        // Catching: only once the web is fully built, a few insects fly in
+        // and land on the capture spiral in sequence.
+        const bugP = reduced ? 1 : clamp01((p - WEB_WEAVE_FRACTION) / (1 - WEB_WEAVE_FRACTION));
         const bugs = computeBugs(zone.geo, HOW_WE_THINK_BUG_COUNT, bugP);
         bugs.forEach((bug, i) => {
           const el = webBugRefs.current[i];
@@ -603,7 +718,20 @@ export function MascotOverlay() {
         const zone = g.wrapZone;
         const p = clamp01((smoothY - zone.top) / Math.max(1, zone.bottom - zone.top));
         const envelope = Math.max(0, Math.min(1, p * 6) * (1 - Math.max(0, p - 1) / 0.25));
-        if (wrapGroupRef.current) wrapGroupRef.current.style.opacity = String(envelope);
+
+        // The anchor row is `sticky`, so its document position tracks the
+        // live scroll — re-measure it every tick and translate the (still
+        // statically-built) cocoon positions onto wherever it actually is now.
+        const wrapAnchorRect = wrapAnchorElRef.current?.getBoundingClientRect();
+        if (wrapAnchorRect) {
+          const liveCx = wrapAnchorRect.left + wrapAnchorRect.width / 2;
+          const liveCy = wrapAnchorRect.top + wrapAnchorRect.height / 2 + window.scrollY;
+          wrapAlignRef.current = { dx: liveCx - zone.anchorCx, dy: liveCy - zone.anchorCy };
+        }
+        if (wrapGroupRef.current) {
+          wrapGroupRef.current.style.opacity = String(envelope);
+          wrapGroupRef.current.style.transform = `translate(${wrapAlignRef.current.dx.toFixed(1)}px, ${wrapAlignRef.current.dy.toFixed(1)}px)`;
+        }
 
         const states = computeCocoonGrid(zone.cards.length, RINGS_PER_COCOON, p);
         let solved = 0;
@@ -619,11 +747,34 @@ export function MascotOverlay() {
             const v = state.done ? "1" : "0";
             if (tag.dataset.mascotLit !== v) tag.dataset.mascotLit = v;
           }
+          const labelEl = cocoonLabelRefs.current[i];
+          if (labelEl) {
+            labelEl.style.opacity = state.done ? "1" : "0.4";
+            labelEl.style.fill = state.done ? MASCOT_ACCENT : "var(--muted)";
+          }
           if (state.done) solved++;
         });
         if (solved !== lastProblemsSolvedRef.current) {
           lastProblemsSolvedRef.current = solved;
           mascotBus.setMeta("problems-solved", { count: solved, total: states.length });
+        }
+
+        // The rig travels cocoon to cocoon in turn: dwelling at whichever
+        // one is currently being spun (matching `states[i].active` above),
+        // walking the gap to the next one in between, settling at the last
+        // cocoon once all are done.
+        if (zone.walkPaths.length > 0) {
+          const pose = wrapActivePose(zone.cards.length, p);
+          if ("dwellAt" in pose) {
+            const i = pose.dwellAt;
+            const wp = i === 0 ? zone.walkPaths[0] : zone.walkPaths[i - 1];
+            wrapRigPose = { path: wp, d: i === 0 ? 0 : wp.length };
+            wrapWalking = false;
+          } else {
+            const wp = zone.walkPaths[pose.walkFrom];
+            wrapRigPose = { path: wp, d: pose.localP * wp.length };
+            wrapWalking = true;
+          }
         }
       }
 
@@ -634,8 +785,10 @@ export function MascotOverlay() {
       const atRest = Math.abs(d - g.introLen) < 0.5;
       const parkedAtWeb =
         !!g.webZone && smoothY >= g.webZone.top && smoothY <= g.webZone.bottom && !atRest;
+      parkedAtWebRef.current = parkedAtWeb;
       const parkedAtWrap =
         !!g.wrapZone && smoothY >= g.wrapZone.top && smoothY <= g.wrapZone.bottom && !atRest;
+      parkedAtWrapRef.current = parkedAtWrap;
       const parked = atRest || parkedAtWeb || parkedAtWrap;
       const moving = !reduced && !parked && Math.abs(d - prevD) > 0.3;
       prevD = d;
@@ -643,21 +796,35 @@ export function MascotOverlay() {
       const now = performance.now();
       const sway = Math.sin(now / 760) * 0.06;
 
+      // While parked at the web, ride the active thread's tip instead of the
+      // main trunk trace — walking (gait-animated) while a thread is still
+      // being drawn, planted once the web is complete and the rig is just
+      // waiting out the bug-catching phase. Same idea while parked at the
+      // cocoon grid: ride the gap between cocoons while walking to the next
+      // one, planted while dwelling at whichever one is currently spinning.
       setSnapshot(
-        rig.update(g.trace, d, {
-          scale,
-          moving,
-          idle: parked || !moving,
-          heading: reduced
-            ? undefined
-            : atRest
-              ? g.introEndAngle + sway
-              : parkedAtWeb
-                ? Math.PI / 2 + sway
-                : undefined,
-          reach: atRest && finePointer && !g.heroMobile ? mouseDoc : null,
-          snap: reduced,
-        }),
+        parkedAtWeb && webRigPose
+          ? rig.update(webRigPose.path, webRigPose.d, {
+              scale: g.trunkScale,
+              moving: !reduced && webWeaving,
+              idle: reduced || !webWeaving,
+              snap: reduced,
+            })
+          : parkedAtWrap && wrapRigPose
+            ? rig.update(wrapRigPose.path, wrapRigPose.d, {
+                scale: g.trunkScale,
+                moving: !reduced && wrapWalking,
+                idle: reduced || !wrapWalking,
+                snap: reduced,
+              })
+            : rig.update(g.trace, d, {
+                scale,
+                moving,
+                idle: parked || !moving,
+                heading: reduced ? undefined : atRest ? g.introEndAngle + sway : undefined,
+                reach: atRest && finePointer && !g.heroMobile ? mouseDoc : null,
+                snap: reduced,
+              }),
       );
     }
 
@@ -782,6 +949,24 @@ export function MascotOverlay() {
       {geo.webZone && (
         <g ref={webGroupRef} fill="none" strokeLinejoin="round" opacity={0}>
           <path
+            ref={webBridgeRef}
+            d={geo.webZone.geo.bridge.d}
+            stroke={MASCOT_ACCENT}
+            strokeWidth={0.9}
+            opacity={0.5}
+            strokeDasharray={geo.webZone.geo.bridge.len}
+            strokeDashoffset={geo.webZone.geo.bridge.len}
+          />
+          <path
+            ref={webYFrameRef}
+            d={geo.webZone.geo.yFrame.d}
+            stroke={MASCOT_ACCENT}
+            strokeWidth={0.9}
+            opacity={0.5}
+            strokeDasharray={geo.webZone.geo.yFrame.len}
+            strokeDashoffset={geo.webZone.geo.yFrame.len}
+          />
+          <path
             ref={webFrameRef}
             d={geo.webZone.geo.frame.d}
             stroke={MASCOT_ACCENT}
@@ -805,6 +990,15 @@ export function MascotOverlay() {
             />
           ))}
           <path
+            ref={webAuxiliaryRef}
+            d={geo.webZone.geo.auxiliary.d}
+            stroke={MASCOT_ACCENT}
+            strokeWidth={0.7}
+            opacity={0.35}
+            strokeDasharray={geo.webZone.geo.auxiliary.len}
+            strokeDashoffset={geo.webZone.geo.auxiliary.len}
+          />
+          <path
             ref={webCaptureRef}
             d={geo.webZone.geo.capture.d}
             stroke={MASCOT_ACCENT}
@@ -820,8 +1014,32 @@ export function MascotOverlay() {
               }}
               opacity={0}
             >
-              <circle r={4} stroke={MASCOT_ACCENT} strokeWidth={1.2} fill="#050505" />
-              <circle r={1.4} fill={MASCOT_ACCENT} stroke="none" />
+              {/* A small insect silhouette, not just a dot: oval body, round
+                  head, two antennae, three legs a side. */}
+              <ellipse cx={0} cy={0.6} rx={4} ry={2.6} stroke={MASCOT_ACCENT} strokeWidth={1} fill="#050505" />
+              <circle cx={0} cy={-2.4} r={1.5} stroke={MASCOT_ACCENT} strokeWidth={1} fill="#050505" />
+              <path
+                d="M-0.9 -3.3 L-1.9 -4.6 M0.9 -3.3 L1.9 -4.6
+                   M-3.1 -0.6 L-5.6 -1.8 M-3.7 0.6 L-6.3 0.6 M-3.1 1.8 L-5.6 3
+                   M3.1 -0.6 L5.6 -1.8 M3.7 0.6 L6.3 0.6 M3.1 1.8 L5.6 3"
+                stroke={MASCOT_ACCENT}
+                strokeWidth={0.7}
+                fill="none"
+                strokeLinecap="round"
+              />
+              {geo.webZone?.bugLabels[i] && (
+                <text
+                  y={-9}
+                  textAnchor="middle"
+                  fontSize={8}
+                  fontFamily="monospace"
+                  letterSpacing="0.02em"
+                  fill={MASCOT_ACCENT}
+                  stroke="none"
+                >
+                  {geo.webZone.bugLabels[i]}
+                </text>
+              )}
             </g>
           ))}
         </g>
@@ -860,12 +1078,54 @@ export function MascotOverlay() {
                     strokeDashoffset={100}
                   />
                 ))}
+                {/* Labels the cocoon with its own problem, so the grid reads
+                    on its own instead of needing the pill list on the left
+                    as a legend. Dim until its cocoon finishes wrapping, then
+                    lights up in step with that pill. Capped at 46% of the
+                    cell's own (smaller) dimension: on the mobile 2-col/4-row
+                    layout the cell is only ~68px tall, and the un-capped
+                    offset (ring radius + 20) landed past the cell's own
+                    bottom edge, into the next row's gap. */}
+                <text
+                  ref={(el) => {
+                    cocoonLabelRefs.current[i] = el;
+                  }}
+                  y={Math.min(r0 + step * (RINGS_PER_COCOON - 1) + 20, card.size * 0.46)}
+                  textAnchor="middle"
+                  fontSize={9.5}
+                  fontFamily="var(--font-mono)"
+                  letterSpacing="0.01em"
+                  fill="var(--muted)"
+                  stroke="none"
+                  opacity={0.4}
+                >
+                  {card.label}
+                </text>
               </g>
             );
           })}
         </g>
       )}
-      {snapshot && <RigSvg snapshot={snapshot} />}
+      {snapshot &&
+        (parkedAtWebRef.current ? (
+          // The rig's pose here was computed from the web's statically-built
+          // geometry, same as the web paths above — carry it onto the
+          // anchor's live (sticky) position with the same translation.
+          <g
+            transform={`translate(${webAlignRef.current.dx.toFixed(1)} ${webAlignRef.current.dy.toFixed(1)})`}
+          >
+            <RigSvg snapshot={snapshot} />
+          </g>
+        ) : parkedAtWrapRef.current ? (
+          // Same deal for the cocoon grid's own sticky anchor.
+          <g
+            transform={`translate(${wrapAlignRef.current.dx.toFixed(1)} ${wrapAlignRef.current.dy.toFixed(1)})`}
+          >
+            <RigSvg snapshot={snapshot} />
+          </g>
+        ) : (
+          <RigSvg snapshot={snapshot} />
+        ))}
     </svg>
   );
 }

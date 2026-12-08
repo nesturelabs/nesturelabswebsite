@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import Markdown, { type Components } from "react-markdown";
 import type { ChatEvent } from "@/lib/chat";
 
@@ -55,26 +55,36 @@ function toApiMessages(messages: ChatMessage[]) {
 
 const ALLOWED_ELEMENTS = ["p", "strong", "em", "del", "ul", "ol", "li", "a", "code", "br"];
 
-const markdownComponents: Components = {
-  p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-  ul: ({ children }) => <ul className="mb-2 list-disc space-y-1 pl-4 last:mb-0">{children}</ul>,
-  ol: ({ children }) => <ol className="mb-2 list-decimal space-y-1 pl-4 last:mb-0">{children}</ol>,
-  strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
-  code: ({ children }) => <code className="rounded bg-white/5 px-1 py-0.5 font-mono text-[12px]">{children}</code>,
-  a: ({ href, children }) => {
-    const external = !!href && !href.startsWith("#") && !href.startsWith("/");
-    return (
-      <a
-        href={href}
-        target={external ? "_blank" : undefined}
-        rel={external ? "noopener noreferrer" : undefined}
-        className="font-medium text-accent-bright underline underline-offset-2 hover:text-foreground"
-      >
-        {children}
-      </a>
-    );
-  },
-};
+// Built per-panel (not module-level) so an in-page "#section" link can
+// minimize the panel on click - otherwise it leaves the floating panel
+// covering the very section the visitor just asked to jump to.
+function buildMarkdownComponents(onNavigate: () => void): Components {
+  return {
+    p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+    ul: ({ children }) => <ul className="mb-2 list-disc space-y-1 pl-4 last:mb-0">{children}</ul>,
+    ol: ({ children }) => <ol className="mb-2 list-decimal space-y-1 pl-4 last:mb-0">{children}</ol>,
+    strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
+    code: ({ children }) => <code className="rounded bg-white/5 px-1 py-0.5 font-mono text-[12px]">{children}</code>,
+    a: ({ href, children }) => {
+      const external = !!href && !href.startsWith("/") && !href.startsWith("#");
+      // Minimize the panel for any site-section link ("#x" or "/#x") since it
+      // navigates the visitor away from (or within) the current page - not
+      // for an external link, which opens in a new tab and leaves it as is.
+      const minimizeOnClick = !!href && href.includes("#") && !external;
+      return (
+        <a
+          href={href}
+          target={external ? "_blank" : undefined}
+          rel={external ? "noopener noreferrer" : undefined}
+          onClick={minimizeOnClick ? onNavigate : undefined}
+          className="font-medium text-accent-bright underline underline-offset-2 hover:text-foreground"
+        >
+          {children}
+        </a>
+      );
+    },
+  };
+}
 
 function TypingDots() {
   return (
@@ -94,6 +104,7 @@ export function ChatPanel({ companyName, hidden, onClose }: { companyName: strin
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const markdownComponents = useMemo(() => buildMarkdownComponents(onClose), [onClose]);
 
   useEffect(() => {
     setMessages(loadHistory());

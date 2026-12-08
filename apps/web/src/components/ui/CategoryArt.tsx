@@ -14,11 +14,17 @@ const TINTS: Record<string, string> = {
 
 /** Abstract, category-tinted placeholder art — stands in for a real
  * screenshot until one is uploaded, while still looking tied to the item. */
-export function CategoryArt({ category, className = "" }: { category: string; className?: string }) {
+// className supplies CategoryArt's own position (every current caller passes
+// "absolute inset-0" to fill a parent); it isn't hardcoded here because a
+// literal "relative" alongside a caller's "absolute" is a Tailwind conflict
+// - both utilities land in the stylesheet, and generation order (not class
+// order in the markup) decides the winner, so this previously collapsed to
+// 0x0 and hid the gradient and icon entirely.
+export function CategoryArt({ category, className = "relative" }: { category: string; className?: string }) {
   const tint = TINTS[category] ?? TINTS.web;
 
   return (
-    <div className={`relative overflow-hidden bg-gradient-to-br ${tint} ${className}`}>
+    <div className={`overflow-hidden bg-gradient-to-br ${tint} ${className}`}>
       <div
         aria-hidden
         className="absolute inset-0 opacity-[0.07]"

@@ -48,16 +48,16 @@ type Lead = z.infer<typeof leadSchema>;
 // In-page anchors the assistant may link to. Keep in sync with the section ids
 // in components/sections (the homepage is the whole site).
 const SITE_SECTIONS = [
-  ["#services", "Services: what we build"],
-  ["#why", "Why us / about the studio"],
-  ["#process", "How a project runs, step by step"],
-  ["#results", "Results and headline numbers"],
-  ["#portfolio", "Portfolio: past projects"],
-  ["#testimonials", "What clients say"],
-  ["#stack", "Tech stack"],
-  ["#blog", "Blog"],
-  ["#faq", "FAQ"],
-  ["#cta", "Contact form, to get in touch or start a project"],
+  ["/#services", "Services: what we build"],
+  ["/#why", "Why us / about the studio"],
+  ["/#process", "How a project runs, step by step"],
+  ["/#results", "Results and headline numbers"],
+  ["/#portfolio", "Portfolio: past projects"],
+  ["/#testimonials", "What clients say"],
+  ["/#stack", "Tech stack"],
+  ["/#blog", "Blog"],
+  ["/#faq", "FAQ"],
+  ["/#cta", "Contact form, to get in touch or start a project"],
 ]
   .map(([href, label]) => `- ${href}: ${label}`)
   .join("\n");
@@ -79,7 +79,7 @@ function buildSystemPrompt(content: SiteContent, projects: ProjectRecord[], test
 How to reply:
 - Be warm, direct and specific. Keep most replies under 120 words; go longer only when the visitor asks for detail.
 - You can use light Markdown: **bold**, short bullet lists and links. No headings or tables.
-- The site is a single page and the visitor is already on it. When pointing them somewhere, link to one of the sections listed under "Site sections" below, e.g. [our past work](#portfolio). Never link to any other URL or make one up.
+- The homepage is a single page, but the visitor may be on another page (e.g. a service page). When pointing them somewhere, link to one of the sections listed under "Site sections" below, exactly as given, e.g. [our past work](/#portfolio). Never link to any other URL or make one up.
 - Reply in the visitor's language.
 - Only state facts given below. If something isn't covered (exact prices, availability, guarantees), say so and offer to put them in touch with the team.
 - Use the past work below as evidence where it's relevant.

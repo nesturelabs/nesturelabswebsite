@@ -12,14 +12,21 @@ export interface Trace extends MascotPath {
  * document y 1:1; each horizontal run is given its own scroll window centred
  * on its y, so it draws progressively instead of snapping across at once.
  * `dAtY` therefore maps a scroll playhead (document y) to drawn length.
+ *
+ * `introPointCount` is how many of the leading `raw` points belong to the
+ * spider's intro walk-in (not scroll-gated, driven by its own timer in
+ * MascotOverlay) rather than the trunk proper — see the reveal-compression
+ * block below for why this needs to be tracked separately.
  */
-export function buildTrace(raw: [number, number][], revealFrom = -Infinity): Trace {
+export function buildTrace(raw: [number, number][], revealFrom = -Infinity, introPointCount = 0): Trace {
   const pts: [number, number][] = [];
-  for (const [x, y] of raw) {
+  let introPtsOut = 0;
+  for (let ri = 0; ri < raw.length; ri++) {
+    const [x, y] = raw[ri];
     const prev = pts[pts.length - 1];
     const yy = prev ? Math.max(y, prev[1]) : y;
-    if (prev && prev[0] === x && prev[1] === yy) continue;
-    pts.push([x, yy]);
+    if (!(prev && prev[0] === x && prev[1] === yy)) pts.push([x, yy]);
+    if (ri < introPointCount) introPtsOut = pts.length;
   }
 
   const cum: number[] = [0];
@@ -48,11 +55,57 @@ export function buildTrace(raw: [number, number][], revealFrom = -Infinity): Tra
   if (Number.isFinite(revealFrom) && keys[0] < revealFrom) {
     let k = 0;
     while (k < keys.length - 1 && keys[k + 1] < revealFrom) k++;
+    // If that stopped right at the START of a widened horizontal-run pair
+    // (see the loop above) whose END already sits above `revealFrom` on its
+    // own, pull that far end into the sweep too. Left split across the
+    // sweep/no-sweep boundary, the compression below snaps the start's new
+    // key right up against the end's already-fixed one, collapsing that
+    // entire run's arc-length into a near-zero-width window — a long first
+    // lane-cross would then visibly snap almost instantly once reached,
+    // rather than walking it.
+    if (k + 1 < pts.length && pts[k][1] === pts[k + 1][1] && k + 1 < keys.length - 1) k++;
     const next = k + 1 < keys.length ? keys[k + 1] - 1 : Infinity;
-    const end = Math.max(revealFrom, Math.min(next, revealFrom + 260));
+    // The window's own size used to be a flat 260px regardless of how much
+    // arc-length it had to carry. That's fine for a short early run, but the
+    // trunk's first "cross" into a lane can easily be 1000px+ of pure
+    // horizontal travel (the hero anchor to the lane edge) while still
+    // qualifying as "under revealFrom" - flattened into a fixed 260px window,
+    // that's still most of a 1000px+ walk resolving within a couple of
+    // scroll ticks. Scale the cap with `cum[k]` (how much is actually being
+    // compressed) instead, so a long sweep gets proportionally more room;
+    // still bounded by `next` so it can never run into the next vertex's own
+    // (already-correct) key.
+    const desiredSpan = Math.min(520, Math.max(160, (cum[k] || 0) * 0.22));
+    const end = Math.max(revealFrom, Math.min(next, revealFrom + desiredSpan));
     const span = end - revealFrom;
-    const total = cum[k] || 1;
-    for (let i = 0; i <= k; i++) keys[i] = revealFrom + (cum[i] / total) * span;
+
+    // The intro's own points (a short, fixed arc-length) often fall in this
+    // same swept range as the hero anchor's first bit of trunk — which, the
+    // moment the trunk takes its first "cross" into a lane, can have a much
+    // LONGER arc-length (that horizontal run's full width) despite also
+    // being under `revealFrom`. Pooling both proportionally by raw cum/total
+    // let the intro's few points get squeezed into a sliver of the span,
+    // leaving the rest of it (and therefore most of that lane-cross) to
+    // resolve within the next few pixels of scroll — the trunk would then
+    // visibly snap across most of the lane change in one step right as the
+    // reader started scrolling. Giving the intro its own fixed share first
+    // keeps that handoff itself gradual, however much further trunk shares
+    // the bucket.
+    const introBoundary = introPointCount > 0 ? Math.max(0, Math.min(k, introPtsOut - 1)) : -1;
+    if (introBoundary >= 0 && introBoundary < k) {
+      const introSpan = Math.min(span * 0.4, 110);
+      const trunkSpan = span - introSpan;
+      const introTotal = cum[introBoundary] || 1;
+      for (let i = 0; i <= introBoundary; i++) keys[i] = revealFrom + (cum[i] / introTotal) * introSpan;
+      const trunkBase = cum[introBoundary];
+      const trunkTotal = cum[k] - trunkBase || 1;
+      for (let i = introBoundary + 1; i <= k; i++) {
+        keys[i] = revealFrom + introSpan + ((cum[i] - trunkBase) / trunkTotal) * trunkSpan;
+      }
+    } else {
+      const total = cum[k] || 1;
+      for (let i = 0; i <= k; i++) keys[i] = revealFrom + (cum[i] / total) * span;
+    }
   }
 
   function at(dist: number): PathPoint {

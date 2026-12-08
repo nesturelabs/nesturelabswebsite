@@ -4,13 +4,16 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LogoMark } from "@/components/ui/LogoMark";
 
+// "/#x" not "#x": a bare hash link only jumps within the current page, so
+// from any route other than "/" (e.g. a /services/[slug] page) it silently
+// does nothing instead of taking the visitor to that homepage section.
 const LINKS = [
-  { href: "#hero", label: "Home" },
-  { href: "#why", label: "About" },
-  { href: "#services", label: "Services" },
-  { href: "#portfolio", label: "Portfolio" },
-  { href: "#blog", label: "Blog" },
-  { href: "#cta", label: "Contact" },
+  { href: "/#hero", label: "Home" },
+  { href: "/#why", label: "About" },
+  { href: "/#services", label: "Services" },
+  { href: "/#portfolio", label: "Portfolio" },
+  { href: "/#blog", label: "Blog" },
+  { href: "/#cta", label: "Contact" },
 ];
 
 export function SiteHeader() {
@@ -32,7 +35,7 @@ export function SiteHeader() {
             scrolled ? "bg-[#0E0E0F]/[.86] px-2 py-1.5" : "bg-[#0E0E0F]/[.66] px-3 py-2.5"
           }`}
         >
-          <Link href="#hero" className="flex items-center gap-2.5 text-foreground">
+          <Link href="/#hero" className="flex items-center gap-2.5 text-foreground">
             <LogoMark size={30} />
             <span className="h-[26px] w-px flex-none bg-border" />
             <span className="flex flex-col gap-0.5">
@@ -65,7 +68,7 @@ export function SiteHeader() {
             </svg>
           </button>
           <Link
-            href="#cta"
+            href="/#cta"
             className="hidden whitespace-nowrap rounded-full bg-accent px-5 py-2.5 text-[13px] font-medium text-white shadow-[0_0_22px_rgba(229,9,20,0.45)] transition-colors hover:bg-accent-bright sm:flex"
           >
             Get a Quote
@@ -79,7 +82,11 @@ export function SiteHeader() {
           className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-background/96 backdrop-blur-xl lg:hidden"
         >
           {LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="font-heading text-2xl text-foreground/80 hover:text-foreground">
+            <Link
+              key={l.href}
+              href={l.href}
+              className="px-6 py-3.5 font-heading text-2xl text-foreground/80 hover:text-foreground"
+            >
               {l.label}
             </Link>
           ))}

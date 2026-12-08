@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MotionConfig } from "framer-motion";
 import "./globals.css";
 import { poppins, inter, jetbrainsMono } from "@/lib/fonts";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -81,12 +82,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <SiteHeader />
-        {children}
-        <SiteFooter content={content} />
-        <FloatingActions whatsapp={content.company.whatsapp} />
-        <ChatWidget companyName={content.company.name} />
-        <MascotOverlay />
+        {/* Framer Motion has its own reduced-motion handling, separate from
+            the CSS `@media (prefers-reduced-motion: reduce)` rule in
+            globals.css (which only zeroes plain CSS animations/transitions).
+            Without this, every Framer-driven animation — the FAQ accordion's
+            open/close, every section's scroll-triggered Reveal — ignores the
+            setting entirely. "user" defers to the OS setting rather than
+            forcing it off outright. */}
+        <MotionConfig reducedMotion="user">
+          <SiteHeader />
+          {children}
+          <SiteFooter content={content} />
+          <FloatingActions whatsapp={content.company.whatsapp} />
+          <ChatWidget companyName={content.company.name} />
+          <MascotOverlay />
+        </MotionConfig>
       </body>
     </html>
   );

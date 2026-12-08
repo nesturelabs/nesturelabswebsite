@@ -33,15 +33,15 @@ export function SiteFooter({ content }: { content: SiteContent }) {
             ))}
           </div>
         </div>
-        <FooterColumn title="Services" links={[["Web Development", "#services"], ["Mobile Development", "#services"], ["AI & Automation", "#services"], ["Cloud & DevOps", "#services"]]} />
-        <FooterColumn title="Company" links={[["About", "#why"], ["How we work", "#process"], ["Portfolio", "#portfolio"], ["Careers", "#cta"]]} />
-        <FooterColumn title="Resources" links={[["Blog", "#blog"], ["FAQ", "#faq"], ["Tech stack", "#stack"], ["Privacy", "/privacy"], ["Terms", "/terms"]]} />
+        <FooterColumn title="Services" links={[["Web Development", "/#services"], ["Mobile Development", "/#services"], ["AI & Automation", "/#services"], ["Cloud & DevOps", "/#services"]]} />
+        <FooterColumn title="Company" links={[["About", "/#why"], ["How we work", "/#process"], ["Portfolio", "/#portfolio"], ["Careers", "/#cta"]]} />
+        <FooterColumn title="Resources" links={[["Blog", "/#blog"], ["FAQ", "/#faq"], ["Tech stack", "/#stack"], ["Privacy", "/privacy"], ["Terms", "/terms"]]} />
         <div className="flex flex-col gap-3.5">
           <div className="font-mono text-[9.5px] tracking-[0.18em] text-muted">CONTACT</div>
           <Link href={`mailto:${content.company.email}`} className="text-[13.5px] text-muted hover:text-foreground">
             {content.company.email}
           </Link>
-          <Link href="#cta" className="text-[13.5px] text-muted hover:text-foreground">
+          <Link href="/#cta" className="text-[13.5px] text-muted hover:text-foreground">
             WhatsApp {content.company.whatsapp}
           </Link>
           <div className="text-[13.5px] text-muted">{content.company.location}</div>
