@@ -17,7 +17,7 @@ export default async function ServicesPage() {
 
   return (
     <main className="pt-12 sm:pt-20">
-      <Services content={content} />
+      <Services content={content} as="h1" />
       <Process content={content} />
       <Faq faqs={faqs} />
     </main>

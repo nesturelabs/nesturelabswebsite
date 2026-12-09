@@ -18,7 +18,7 @@ export default async function AboutPage() {
 
   return (
     <main className="pt-12 sm:pt-20">
-      <WhyUs content={content} />
+      <WhyUs content={content} as="h1" />
       <Process content={content} />
       <Trusted content={content} />
       <Results content={content} />

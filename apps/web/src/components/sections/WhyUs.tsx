@@ -3,9 +3,16 @@
 import { motion } from "framer-motion";
 import type { SiteContent } from "@nesturelabs/content";
 import { Reveal, RevealGroup, revealItem } from "@/components/ui/Reveal";
+import type { SectionHeading } from "@/components/sections/heading";
 import { WhyIcon } from "@/components/ui/icons";
 
-export function WhyUs({ content }: { content: SiteContent }) {
+export function WhyUs({
+  content,
+  as: Heading = "h2",
+}: {
+  content: SiteContent;
+  as?: SectionHeading;
+}) {
   return (
     <section id="why" className="relative mx-auto max-w-[1440px] overflow-hidden px-5 py-20 sm:px-10 lg:px-20">
       <div
@@ -17,9 +24,9 @@ export function WhyUs({ content }: { content: SiteContent }) {
           <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_#E50914]" />
           WHY CHOOSE NESTURE LABS
         </div>
-        <h2 className="mt-4 max-w-[24ch] font-heading text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] lg:text-[50px]">
+        <Heading className="mt-4 max-w-[24ch] font-heading text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] lg:text-[50px]">
           One team wired into every layer.
-        </h2>
+        </Heading>
         <p className="mt-4 max-w-[56ch] text-base leading-[1.7] text-muted">
           No handovers between agencies or freelancers — the people who design it are the people who ship and support
           it.

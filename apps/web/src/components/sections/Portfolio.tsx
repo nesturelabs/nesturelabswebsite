@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import type { ProjectRecord } from "@nesturelabs/content";
 import { Reveal } from "@/components/ui/Reveal";
 import { CategoryArt } from "@/components/ui/CategoryArt";
+import type { SectionHeading } from "@/components/sections/heading";
 import { useMascotSection } from "@/components/mascot/context/MascotContext";
 
 const FILTERS = [
@@ -17,7 +18,13 @@ const FILTERS = [
   { key: "cloud", label: "CLOUD" },
 ];
 
-export function Portfolio({ projects }: { projects: ProjectRecord[] }) {
+export function Portfolio({
+  projects,
+  as: Heading = "h2",
+}: {
+  projects: ProjectRecord[];
+  as?: SectionHeading;
+}) {
   const [filter, setFilter] = useState("all");
   const visible = filter === "all" ? projects : projects.filter((p) => p.category === filter);
   useMascotSection("portfolio", { filter, count: visible.length });
@@ -31,9 +38,9 @@ export function Portfolio({ projects }: { projects: ProjectRecord[] }) {
               <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_#E50914]" />
               SELECTED WORK
             </div>
-            <h2 className="mt-4 max-w-[20ch] font-heading text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] lg:text-[50px]">
+            <Heading className="mt-4 max-w-[20ch] font-heading text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] lg:text-[50px]">
               Built to carry weight.
-            </h2>
+            </Heading>
           </div>
           <Link href="/contact" className="whitespace-nowrap text-sm text-accent hover:text-accent-bright">
             View all work →

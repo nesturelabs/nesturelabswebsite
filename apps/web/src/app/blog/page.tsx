@@ -15,7 +15,7 @@ export default async function BlogPage() {
 
   return (
     <main className="pt-12 sm:pt-20">
-      <Blog content={content} />
+      <Blog content={content} as="h1" />
     </main>
   );
 }

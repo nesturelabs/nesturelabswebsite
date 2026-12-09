@@ -16,7 +16,7 @@ export default async function ContactPage() {
 
   return (
     <main className="pt-12 sm:pt-20">
-      <Cta content={content} />
+      <Cta content={content} as="h1" />
       <Faq faqs={faqs} />
     </main>
   );

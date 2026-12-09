@@ -21,7 +21,7 @@ export default async function PortfolioPage() {
 
   return (
     <main className="pt-12 sm:pt-20">
-      <Portfolio projects={projects} />
+      <Portfolio projects={projects} as="h1" />
       <Results content={content} />
       <Testimonials testimonials={testimonials} />
     </main>

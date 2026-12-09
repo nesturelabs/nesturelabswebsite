@@ -1,8 +1,15 @@
 import type { SiteContent } from "@nesturelabs/content";
 import { Reveal } from "@/components/ui/Reveal";
+import type { SectionHeading } from "@/components/sections/heading";
 import { ContactForm } from "@/components/sections/ContactForm";
 
-export function Cta({ content }: { content: SiteContent }) {
+export function Cta({
+  content,
+  as: Heading = "h2",
+}: {
+  content: SiteContent;
+  as?: SectionHeading;
+}) {
   const { cta } = content;
   return (
     <section id="cta" className="relative overflow-hidden px-5 py-28 sm:px-10 lg:px-20">
@@ -21,9 +28,9 @@ export function Cta({ content }: { content: SiteContent }) {
             data-mascot-card
             className="flex flex-col items-center gap-5 rounded-[24px] border border-border bg-[#0C0C0E]/[.94] p-10 text-center backdrop-blur-xl sm:p-12"
           >
-            <h2 className="max-w-[22ch] font-heading text-[34px] font-bold leading-[1.03] tracking-[-0.03em] lg:text-[54px]">
+            <Heading className="max-w-[22ch] font-heading text-[34px] font-bold leading-[1.03] tracking-[-0.03em] lg:text-[54px]">
               {cta.headline}
-            </h2>
+            </Heading>
             <p className="max-w-[48ch] text-base leading-[1.7] text-muted">{cta.subcopy}</p>
             <ContactForm primaryLabel={cta.primaryCta} secondaryLabel={cta.secondaryCta} />
             <div className="mt-1.5 flex flex-wrap justify-center gap-2.5">
