@@ -35,7 +35,7 @@ export function Portfolio({ projects }: { projects: ProjectRecord[] }) {
               Built to carry weight.
             </h2>
           </div>
-          <Link href="#cta" className="whitespace-nowrap text-sm text-accent hover:text-accent-bright">
+          <Link href="/contact" className="whitespace-nowrap text-sm text-accent hover:text-accent-bright">
             View all work →
           </Link>
         </div>

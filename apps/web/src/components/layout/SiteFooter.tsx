@@ -12,7 +12,11 @@ export function SiteFooter({ content }: { content: SiteContent }) {
       >
         <div className="flex flex-col gap-4 lg:col-span-1">
           <div className="flex items-center gap-2.5">
-            <LogoMark size={34} />
+            {/* The mascot trace's terminus docks onto this element and settles
+                centred on it, taking its place as the logo. */}
+            <span data-footer-logo className="inline-flex">
+              <LogoMark size={34} />
+            </span>
             <span className="h-7 w-px flex-none bg-border" />
             <span className="flex flex-col gap-0.5">
               <span className="font-heading text-sm font-bold tracking-[0.24em]">NESTURE</span>
@@ -33,15 +37,15 @@ export function SiteFooter({ content }: { content: SiteContent }) {
             ))}
           </div>
         </div>
-        <FooterColumn title="Services" links={[["Web Development", "/#services"], ["Mobile Development", "/#services"], ["AI & Automation", "/#services"], ["Cloud & DevOps", "/#services"]]} />
-        <FooterColumn title="Company" links={[["About", "/#why"], ["How we work", "/#process"], ["Portfolio", "/#portfolio"], ["Careers", "/#cta"]]} />
-        <FooterColumn title="Resources" links={[["Blog", "/#blog"], ["FAQ", "/#faq"], ["Tech stack", "/#stack"], ["Privacy", "/privacy"], ["Terms", "/terms"]]} />
+        <FooterColumn title="Services" links={[["Web Development", "/services"], ["Mobile Development", "/services"], ["AI & Automation", "/services"], ["Cloud & DevOps", "/services"]]} />
+        <FooterColumn title="Company" links={[["About", "/about"], ["How we work", "/#process"], ["Portfolio", "/portfolio"], ["Careers", "/contact"]]} />
+        <FooterColumn title="Resources" links={[["Blog", "/blog"], ["FAQ", "/#faq"], ["Tech stack", "/#stack"], ["Privacy", "/privacy"], ["Terms", "/terms"]]} />
         <div className="flex flex-col gap-3.5">
           <div className="font-mono text-[9.5px] tracking-[0.18em] text-muted">CONTACT</div>
           <Link href={`mailto:${content.company.email}`} className="text-[13.5px] text-muted hover:text-foreground">
             {content.company.email}
           </Link>
-          <Link href="/#cta" className="text-[13.5px] text-muted hover:text-foreground">
+          <Link href="/contact" className="text-[13.5px] text-muted hover:text-foreground">
             WhatsApp {content.company.whatsapp}
           </Link>
           <div className="text-[13.5px] text-muted">{content.company.location}</div>

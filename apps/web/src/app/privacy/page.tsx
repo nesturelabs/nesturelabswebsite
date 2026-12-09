@@ -1,0 +1,115 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getSiteContent } from "@/lib/data";
+import { LegalPage, LegalSection, LegalList } from "@/components/sections/Legal";
+
+export const revalidate = 60;
+
+export const metadata: Metadata = {
+  title: "Privacy Policy",
+  description: "What Nesture Labs collects when you use this site, why, and who processes it.",
+  alternates: { canonical: "/privacy" },
+};
+
+export default async function PrivacyPage() {
+  const { company } = await getSiteContent();
+
+  return (
+    <LegalPage title="Privacy Policy" updated="9 DECEMBER 2026" review>
+      <LegalSection heading="Who we are">
+        <p>
+          {company.name} is a software studio based in {company.location}. This policy covers this website and the
+          enquiry channels on it. If you have a question about any of it, email{" "}
+          <Link href={`mailto:${company.email}`} className="text-accent hover:text-accent-bright">
+            {company.email}
+          </Link>
+          .
+        </p>
+      </LegalSection>
+
+      <LegalSection heading="What we collect">
+        <p>We only collect what you actively send us. Specifically:</p>
+        <LegalList
+          items={[
+            <>
+              <span className="text-foreground">Contact form.</span> Your name, email address and the message you
+              write. We use these to reply to your enquiry.
+            </>,
+            <>
+              <span className="text-foreground">AI chat assistant.</span> The messages you type into the chat widget.
+              If you choose to share contact details in the conversation, the assistant saves them as an enquiry —
+              typically your name, email address and, if you mention them, your company and the service you are
+              interested in.
+            </>,
+            <>
+              <span className="text-foreground">Server logs.</span> Our hosting provider keeps standard technical logs
+              (such as IP address, timestamp and requested page) for security and reliability. We do not use these to
+              build a profile of you.
+            </>,
+          ]}
+        />
+      </LegalSection>
+
+      <LegalSection heading="What we do not do">
+        <LegalList
+          items={[
+            "We do not use analytics or advertising cookies, and we do not run third-party trackers on this site.",
+            "We do not sell, rent or trade your information.",
+            "We do not send marketing email to addresses collected here unless you have asked us to.",
+          ]}
+        />
+      </LegalSection>
+
+      <LegalSection heading="Storage in your browser">
+        <p>
+          The chat widget keeps your conversation in your own browser&apos;s local storage so it is still there if you
+          navigate between pages. It never leaves your device except as the messages you send us. Clearing your browser
+          data removes it.
+        </p>
+      </LegalSection>
+
+      <LegalSection heading="Who else processes your data">
+        <p>We use a small number of service providers to run the site. They process data on our behalf:</p>
+        <LegalList
+          items={[
+            <>
+              <span className="text-foreground">Supabase</span> — hosts the database where enquiries are stored.
+            </>,
+            <>
+              <span className="text-foreground">Anthropic</span> — processes the messages you send to the chat
+              assistant in order to generate its replies.
+            </>,
+            <>
+              <span className="text-foreground">Our hosting provider</span> — serves the site and keeps the technical
+              logs described above.
+            </>,
+          ]}
+        />
+      </LegalSection>
+
+      <LegalSection heading="How long we keep it">
+        <p>
+          We keep enquiries for as long as we need them to answer you and to maintain a record of our dealings with
+          clients and prospective clients. If you ask us to delete yours, we will.
+        </p>
+      </LegalSection>
+
+      <LegalSection heading="Your rights">
+        <p>
+          You can ask us what we hold about you, ask us to correct it, or ask us to delete it. Email{" "}
+          <Link href={`mailto:${company.email}`} className="text-accent hover:text-accent-bright">
+            {company.email}
+          </Link>{" "}
+          and we will respond. Depending on where you live, you may have further rights under local data protection
+          law.
+        </p>
+      </LegalSection>
+
+      <LegalSection heading="Changes">
+        <p>
+          If we change how we handle your information, we will update this page and the date at the top of it.
+        </p>
+      </LegalSection>
+    </LegalPage>
+  );
+}

@@ -30,7 +30,7 @@ export function BlogGrid({ posts }: { posts: SiteContent["blogPosts"] }) {
             <h3 className="font-heading text-[17px] font-semibold leading-snug tracking-[-0.02em]">{post.title}</h3>
             <p className="text-[13px] leading-[1.55] text-muted">{post.excerpt}</p>
             <Link
-              href="#cta"
+              href="/contact"
               className="mt-auto pt-2 text-[12.5px] text-accent transition-colors group-hover:text-accent-bright"
             >
               Read more →

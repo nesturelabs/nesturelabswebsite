@@ -61,6 +61,19 @@ interface Geometry {
     geo: WebGeometry;
     top: number;
     bottom: number;
+    /** Document y of the trunk's dock-in/dock-out points (bridge's first
+     * point / capture spiral's last point) — the trunk's own cross()/vTo()
+     * is routed through these exact points (see `layout()`) so the main
+     * trace's visible stroke never diverges from wherever the rig actually
+     * parks; `entryLen`/`exitLen` are their arc-length equivalents, filled
+     * in once `buildTrace` runs, used to freeze the trunk's reveal length
+     * while the rig is off riding the web's own paths instead of the trunk. */
+    entryX: number;
+    entryY: number;
+    exitX: number;
+    exitY: number;
+    entryLen: number;
+    exitLen: number;
     stepEls: HTMLElement[];
     /** One name per bug slot, borrowed from "Problems We Solve" so the catch
      * reads as "the spider catches your problems" instead of anonymous dots. */
@@ -70,12 +83,21 @@ interface Geometry {
      * built once here so the rig can walk the active one's tip every tick
      * without reconstructing it from raw points 60 times a second. */
     walkPaths: MascotPath[];
+    /** Rig scale while dwelling here, fit to this web's own radius — see `WEB_SCALE_MIN/MAX`. */
+    scale: number;
   } | null;
   /** "Problems We Solve", further down the page: a grid of cocoon icons, one
    * per problem — the rig dwells here again while they're spun one by one. */
   wrapZone: {
     top: number;
     bottom: number;
+    /** Same dock/freeze bookkeeping as `webZone.entryX`/`entryY`/`exitX`/`exitY`/`entryLen`/`exitLen` above. */
+    entryX: number;
+    entryY: number;
+    exitX: number;
+    exitY: number;
+    entryLen: number;
+    exitLen: number;
     tagEls: HTMLElement[];
     /** Document-space centre + size of each reserved `[data-wrap-card]` cell, same order as `tagEls`. */
     cards: { cx: number; cy: number; size: number; label: string }[];
@@ -89,7 +111,12 @@ interface Geometry {
      * centre to the next — the rig rides these to visibly travel between
      * cocoons instead of sitting motionless at the grid's centre throughout. */
     walkPaths: MascotPath[];
+    /** Rig scale while dwelling here, fit to the cocoon rings' own radius — see `WRAP_SCALE_MIN/MAX`. */
+    scale: number;
   } | null;
+  /** Where the trunk's terminus docks onto the footer's own logo mark, so
+   * the rig can settle centred on/within it instead of stopping beside it. */
+  footerDock: { cx: number; cy: number; scale: number } | null;
 }
 
 /** Anonymous insects caught mid-weave in "How We Think" — purely illustrative, not tied to the problem list. */
@@ -104,16 +131,37 @@ const INTRO_MS = 2600;
 /** The rig's own full span (legs splayed) at scale 1, in its local units. */
 const RIG_SPAN = 190;
 const RIG_HALF_SPAN = RIG_SPAN / 2;
+/** The rig body's own chip glyph (no legs) — same path data as `LogoMark.tsx`
+ * — measured bounding width in local units at `body.scale === 1` (computed
+ * once from the path data: x spans 360..1640 after `RigSvg`'s inner
+ * `scale(0.175) translate(-1000,-812)`, i.e. (1640-360)*0.175). Lets the
+ * footer dock derive the exact scale that makes the rig's glyph match the
+ * footer's own rendered `LogoMark` size, instead of a guessed constant. */
+const RIG_BODY_LOCAL_WIDTH = 224;
 const LANE_EDGE = 14;
 const TRUNK_SCALE_MIN = 0.3;
 const TRUNK_SCALE_MAX_DESKTOP = 0.95;
 const TRUNK_SCALE_MAX_MOBILE = 0.6;
 const HERO_SCALE_MIN = 0.7;
 const HERO_SCALE_MAX = 2.4;
+/** Dwelling at the web/cocoon set-pieces uses a scale fit to THAT local
+ * geometry (web radius, cocoon ring size), not the lane-width `trunkScale` —
+ * otherwise the rig's legs (half-span `RIG_HALF_SPAN * scale`) can dwarf a
+ * web/cocoon far smaller than the open margin the trunk walks in, overshooting
+ * past the web's own frame or a cocoon's rings into neighbouring content. */
+const WEB_SCALE_MIN = 0.3;
+const WEB_SCALE_MAX = 0.9;
+const WRAP_SCALE_MIN = 0.25;
+const WRAP_SCALE_MAX = 0.8;
 
 /** Capped, or a long branch late on the page never finishes before the end of the scroll. */
 function branchDuration(len: number) {
   return Math.min(260, 110 + len * 0.18);
+}
+
+/** Shortest signed angle from `from` to `to`, in (-π, π]. */
+function angleDelta(from: number, to: number): number {
+  return (((to - from + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
 }
 
 /**
@@ -158,7 +206,17 @@ export function MascotOverlay() {
   // webAnchorElRef/webAlignRef above.
   const wrapAnchorElRef = useRef<HTMLElement | null>(null);
   const wrapAlignRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
+  // Same live-position re-measurement as the web/wrap anchors above, for the
+  // footer logo the rig finally settles onto — it isn't `sticky`, but
+  // re-measuring it live costs nothing and survives any late layout shift.
+  const footerLogoElRef = useRef<HTMLElement | null>(null);
+  const footerAlignRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
   const parkedAtWrapRef = useRef(false);
+  /** True once the rig has reached the end of the trace and settled onto the
+   * footer's own logo mark — the render branch below hides the legs for this
+   * pose so the rig's chip-glyph body reads as *becoming* the logo, not as a
+   * spider merely sitting next to it. */
+  const parkedAtFooterRef = useRef(false);
   const wrapGroupRef = useRef<SVGGElement>(null);
   const cocoonRingRefs = useRef<(SVGCircleElement | null)[][]>([]);
   const cocoonActiveRefs = useRef<(SVGCircleElement | null)[]>([]);
@@ -172,6 +230,13 @@ export function MascotOverlay() {
     const introStart = performance.now();
     let smoothY = -1;
     let prevD = 0;
+    // The trunk's own stroke used to keep growing with raw scroll position
+    // even while the rig had detoured onto the web/wrap zone's own paths —
+    // a visibly growing line with nothing at its tip. This freezes its
+    // *displayed* length at the zone's entry length while parked there, then
+    // eases (not snaps) toward the live value once the rig is back on the
+    // trunk, same lerp idiom as `smoothY`/the rig's own heading/scale.
+    let trunkDisplayLen = -1;
     let mouseDoc: [number, number] | null = null;
     let reobserveTimer: ReturnType<typeof setTimeout> | undefined;
     let revealObserver: IntersectionObserver | null = null;
@@ -180,6 +245,28 @@ export function MascotOverlay() {
       mouseDoc = [e.clientX, e.clientY + window.scrollY];
     };
     window.addEventListener("pointermove", onMove, { passive: true });
+
+    // Hero "glance": while a pillar card or CTA button is hovered, the rig
+    // looks toward IT instead of the raw cursor (see the `atRest` heading
+    // branch in `tick()`) — reads as the rig noticing the page, not just
+    // chasing the pointer. Listeners are attached once; these elements are
+    // part of the hero's static markup, not conditionally rendered.
+    let glanceEl: HTMLElement | null = null;
+    const glanceTargets = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '#hero-pillars [data-mascot-card], #hero a[href="#cta"], #hero a[href="#portfolio"]',
+      ),
+    );
+    const onGlanceEnter = (e: Event) => {
+      glanceEl = e.currentTarget as HTMLElement;
+    };
+    const onGlanceLeave = (e: Event) => {
+      if (glanceEl === e.currentTarget) glanceEl = null;
+    };
+    for (const el of glanceTargets) {
+      el.addEventListener("pointerenter", onGlanceEnter);
+      el.addEventListener("pointerleave", onGlanceLeave);
+    }
 
     function layout() {
       const vw = document.documentElement.clientWidth;
@@ -353,7 +440,22 @@ export function MascotOverlay() {
         const sectionBox = docBox(weaveSection);
         const top = sectionBox.y;
         const bottom = sectionBox.b;
-        cross(box.cx, top);
+        // Route the trunk's own line through the EXACT points the rig docks
+        // at (the bridge's first point to arrive, the capture spiral's last
+        // point to leave from) rather than a generic (box.cx, top)/(box.cx,
+        // bottom) guess — those used to land close-but-not-identical to
+        // where `webActiveSegment`'s walk actually starts/ends, so the rig
+        // would visibly pop between the trunk's line and the web's own
+        // geometry the instant it parked or un-parked.
+        const dockIn = webGeo.bridge.pts[0];
+        const dockOut = webGeo.capture.pts[webGeo.capture.pts.length - 1];
+        cross(dockIn[0], dockIn[1]);
+        const entryX = dockIn[0];
+        const entryY = dockIn[1];
+        vTo(Math.max(dockOut[1], entryY));
+        hTo(dockOut[0]);
+        const exitX = dockOut[0];
+        const exitY = Math.max(dockOut[1], entryY);
         vTo(bottom);
         // No `cross(L, ...)` here: "Problems We Solve" immediately follows
         // with its own `cross(gridCx, top)`, so detouring through the left
@@ -371,8 +473,17 @@ export function MascotOverlay() {
           geo: webGeo,
           top,
           bottom,
+          entryX,
+          entryY,
+          exitX,
+          exitY,
+          entryLen: 0,
+          exitLen: 0,
           stepEls: Array.from(document.querySelectorAll<HTMLElement>("#web-weave [data-weave-step]")),
           bugLabels: Array.from({ length: HOW_WE_THINK_BUG_COUNT }, (_, i) => problemNames[i % (problemNames.length || 1)] ?? ""),
+          // Legs reach to about half the web's own radius — plausible as
+          // "sitting at the hub", short of overlapping the outer frame.
+          scale: Math.max(WEB_SCALE_MIN, Math.min(WEB_SCALE_MAX, (r * 0.5) / RIG_HALF_SPAN)),
           walkPaths: [
             mkPath(webGeo.bridge.pts),
             mkPath(webGeo.yFrame.pts),
@@ -400,13 +511,36 @@ export function MascotOverlay() {
           const b = docBox(el);
           return { cx: b.cx, cy: b.y + b.h / 2, size: Math.min(b.w, b.h), label: el.dataset.wrapLabel ?? "" };
         });
-        const gridCx = cards.reduce((sum, c) => sum + c.cx, 0) / cards.length;
-        cross(gridCx, top);
+        // Same fix as the web zone above: dock the trunk's own line onto the
+        // exact first/last cocoon centres `wrapActivePose` parks the rig at,
+        // instead of a generic (gridCx, top)/(gridCx, bottom) guess that
+        // landed close-but-not-identical to them.
+        const dockIn = cards[0];
+        const dockOut = cards[cards.length - 1];
+        cross(dockIn.cx, dockIn.cy);
+        const entryX = dockIn.cx;
+        const entryY = dockIn.cy;
+        vTo(Math.max(dockOut.cy, entryY));
+        hTo(dockOut.cx);
+        const exitX = dockOut.cx;
+        const exitY = Math.max(dockOut.cy, entryY);
         vTo(bottom);
         cross(L, bottom + 20);
+        // Legs reach to about the cocoon's own outer ring radius (same
+        // r0/step formula the rendered rings below use) — the smallest card
+        // in the grid, so the rig never outgrows the tightest cocoon.
+        const minCardSize = Math.min(...cards.map((c) => c.size));
+        const outerRingR = minCardSize * 0.4 + 10;
         return {
           top,
           bottom,
+          entryX,
+          entryY,
+          exitX,
+          exitY,
+          entryLen: 0,
+          scale: Math.max(WRAP_SCALE_MIN, Math.min(WRAP_SCALE_MAX, outerRingR / RIG_HALF_SPAN)),
+          exitLen: 0,
           cards,
           anchorCx: anchorBox.cx,
           anchorCy: anchorBox.y + anchorBox.h / 2,
@@ -487,17 +621,38 @@ export function MascotOverlay() {
       }
 
       // 10. footer — a rail above the columns, a stub into each, and the
-      // trace's terminus on the bottom bar.
+      // trace's terminus on the footer's own logo mark: the rig settles
+      // there, taking its place as the logo rather than stopping beside it.
       const footerCols = section("footer-cols");
-      const footerBar = section("footer-bar");
+      const footerLogoEl = document.querySelector<HTMLElement>("[data-footer-logo]");
+      let footerDock: Geometry["footerDock"] = null;
       if (footerCols) {
         cross(L, docBox(footerCols).y - 30);
+        // Dock onto the logo BEFORE tapping the rest of the grid: the logo
+        // sits near the row's top, but the grid's other columns (contact
+        // info especially) run well below it, and `vTo`'s monotonic-y means
+        // a cross() issued after tapping them could never travel back up to
+        // the logo — it would silently clamp to wherever tapGrid left off,
+        // landing well past the actual logo. Docking first, while the pen is
+        // still above the whole row, is the only order that can reach it.
+        if (footerLogoEl) {
+          footerLogoElRef.current = footerLogoEl;
+          const logoBox = docBox(footerLogoEl);
+          const dockCx = logoBox.cx;
+          const dockCy = logoBox.y + logoBox.h / 2;
+          cross(dockCx, dockCy);
+          pads.push({ x, y, r: 6, atLen: lengthSoFar() });
+          footerDock = { cx: dockCx, cy: dockCy, scale: logoBox.w / RIG_BODY_LOCAL_WIDTH };
+        }
         tapGrid(footerCols, { selector: ":scope > *", light: false });
       }
-      if (footerBar) {
-        const bar = docBox(footerBar);
-        vTo(bar.y + bar.h / 2);
-        pads.push({ x, y, r: 6, atLen: lengthSoFar() });
+      if (!footerDock) {
+        const footerBar = section("footer-bar");
+        if (footerBar) {
+          const bar = docBox(footerBar);
+          vTo(bar.y + bar.h / 2);
+          pads.push({ x, y, r: 6, atLen: lengthSoFar() });
+        }
       }
 
       // The playhead at scroll 0 — nothing in the trunk is drawn until the
@@ -516,6 +671,34 @@ export function MascotOverlay() {
       const trace = buildTrace(raw, revealFrom, introPts.length);
       const introCount = introPts.length;
       const introLen = trace.cum[introCount - 1];
+      // The dock points above were chosen in document-(x,y) terms; translate
+      // them to arc-length now that the trace exists, so `tick()` can freeze
+      // the trunk's own reveal at exactly the length it had on arrival,
+      // instead of letting it keep advancing with scroll while the rig is
+      // off riding the zone's own paths (the "orphan line with nothing at
+      // its tip" bug). This must find the EXACT cumulative length to that
+      // vertex via `trace.points`/`trace.cum` — `trace.dAtY` is the wrong
+      // tool here: for a horizontal run it deliberately widens the vertex's
+      // scroll "key" into a window (so the cross-over draws progressively
+      // with scroll instead of snapping), and since entry/exitY sit at that
+      // window's exact centre, `dAtY(entryY)` returns a length only halfway
+      // through the cross — the trunk would freeze mid-crossing, nowhere
+      // near the dock point it's meant to land on.
+      const lenAtVertex = (x: number, y: number): number => {
+        for (let i = 0; i < trace.points.length; i++) {
+          const [px, py] = trace.points[i];
+          if (Math.abs(px - x) < 0.5 && Math.abs(py - y) < 0.5) return trace.cum[i];
+        }
+        return trace.dAtY(y);
+      };
+      if (webZone) {
+        webZone.entryLen = lenAtVertex(webZone.entryX, webZone.entryY);
+        webZone.exitLen = lenAtVertex(webZone.exitX, webZone.exitY);
+      }
+      if (wrapZone) {
+        wrapZone.entryLen = lenAtVertex(wrapZone.entryX, wrapZone.entryY);
+        wrapZone.exitLen = lenAtVertex(wrapZone.exitX, wrapZone.exitY);
+      }
       const next: Geometry = {
         trace,
         branches,
@@ -531,6 +714,7 @@ export function MascotOverlay() {
         trunkScale,
         webZone,
         wrapZone,
+        footerDock,
       };
       geoRef.current = next;
       targetsRef.current = targets;
@@ -605,12 +789,55 @@ export function MascotOverlay() {
       const introD = introEase * g.introLen;
       const d = Math.max(introD, rawShown);
 
+      // The rig: large and resting at the hero anchor until it has somewhere
+      // to walk to, then it shrinks down to trunk scale as it heads off —
+      // and parks again, idling at the centre of either web scene (or the
+      // footer logo), while it's in frame. Computed here (rather than down
+      // by `setSnapshot`, where this used to live) so the trunk-reveal freeze
+      // below can use it too.
+      const atRest = Math.abs(d - g.introLen) < 0.5;
+      const parkedAtWeb =
+        !!g.webZone && smoothY >= g.webZone.top && smoothY <= g.webZone.bottom && !atRest;
+      parkedAtWebRef.current = parkedAtWeb;
+      const parkedAtWrap =
+        !!g.wrapZone && smoothY >= g.wrapZone.top && smoothY <= g.wrapZone.bottom && !atRest;
+      parkedAtWrapRef.current = parkedAtWrap;
+      const atFooterDock = !!g.footerDock && d >= g.trace.length - 0.5;
+      parkedAtFooterRef.current = atFooterDock;
+      if (g.footerDock) {
+        const logoRect = footerLogoElRef.current?.getBoundingClientRect();
+        if (logoRect) {
+          const liveCx = logoRect.left + logoRect.width / 2;
+          const liveCy = logoRect.top + logoRect.height / 2 + window.scrollY;
+          footerAlignRef.current = { dx: liveCx - g.footerDock.cx, dy: liveCy - g.footerDock.cy };
+        }
+      }
+      const parked = atRest || parkedAtWeb || parkedAtWrap || atFooterDock;
+
       const introProgress = g.introLen > 0 ? Math.min(1, Math.max(introEase, rawShown / g.introLen)) : 1;
       if (introLineRef.current) {
         introLineRef.current.style.strokeDashoffset = String(g.introLen * (1 - introProgress));
       }
 
-      const trunkShown = Math.max(0, Math.min(g.trunkLen, rawShown - g.introLen));
+      const trunkShownLive = Math.max(0, Math.min(g.trunkLen, rawShown - g.introLen));
+      // While parked at the web or wrap zone, cap the trunk's own displayed
+      // length at the zone's entry length — otherwise it keeps growing with
+      // raw scroll position while the rig has detoured onto the zone's own
+      // paths, drawing a line with nothing at its tip. `trunkDisplayLen`
+      // eases toward the (possibly now much further along) live value once
+      // the rig returns to the trunk, instead of snapping.
+      let trunkTarget = trunkShownLive;
+      if (parkedAtWeb && g.webZone) {
+        trunkTarget = Math.min(trunkShownLive, g.webZone.entryLen - g.introLen);
+      } else if (parkedAtWrap && g.wrapZone) {
+        trunkTarget = Math.min(trunkShownLive, g.wrapZone.entryLen - g.introLen);
+      }
+      if (reduced || trunkDisplayLen < 0) {
+        trunkDisplayLen = trunkTarget;
+      } else {
+        trunkDisplayLen += (trunkTarget - trunkDisplayLen) * 0.12;
+      }
+      const trunkShown = trunkDisplayLen;
       for (const el of [trunkLitRef.current, trunkGlowRef.current]) {
         if (el) el.style.strokeDashoffset = String(Math.max(0, g.trunkLen - trunkShown));
       }
@@ -778,23 +1005,67 @@ export function MascotOverlay() {
         }
       }
 
-      // The rig: large and resting at the hero anchor until it has somewhere
-      // to walk to, then it shrinks down to trunk scale as it heads off —
-      // and parks again, idling at the centre of either web scene, while
-      // it's in frame.
-      const atRest = Math.abs(d - g.introLen) < 0.5;
-      const parkedAtWeb =
-        !!g.webZone && smoothY >= g.webZone.top && smoothY <= g.webZone.bottom && !atRest;
-      parkedAtWebRef.current = parkedAtWeb;
-      const parkedAtWrap =
-        !!g.wrapZone && smoothY >= g.wrapZone.top && smoothY <= g.wrapZone.bottom && !atRest;
-      parkedAtWrapRef.current = parkedAtWrap;
-      const parked = atRest || parkedAtWeb || parkedAtWrap;
+      // The trunk's dock-in/out/footer points were routed through *static*
+      // layout coordinates (see `dockIn`/`dockOut`/`footerDock` above), but
+      // the web/wrap rows are `sticky` and the footer's true document
+      // position can itself drift after first measurement (later reveal
+      // animations changing page height) — either way, the live offset
+      // (tracked just above via webAlignRef/wrapAlignRef/footerAlignRef, and
+      // already applied to the web/cocoon decorations and the parked rig)
+      // can be well over 100px away from that static point. The trunk itself
+      // is one continuous document-space <path> with no such correction, so
+      // without this it visibly detaches from the web/rig/footer logo at
+      // exactly the points this fix is meant to keep connected. Apply
+      // whichever offset is currently active to the whole trunk path too —
+      // harmless for the rest of its length, which is off-screen at the time.
+      const activeAlign = parkedAtWeb
+        ? webAlignRef.current
+        : parkedAtWrap
+          ? wrapAlignRef.current
+          : atFooterDock
+            ? footerAlignRef.current
+            : null;
+      for (const el of [trunkLitRef.current, trunkGlowRef.current]) {
+        if (el) {
+          el.style.transform = activeAlign
+            ? `translate(${activeAlign.dx.toFixed(1)}px, ${activeAlign.dy.toFixed(1)}px)`
+            : "";
+        }
+      }
+
       const moving = !reduced && !parked && Math.abs(d - prevD) > 0.3;
       prevD = d;
       const scale = d <= g.introLen + 1 ? g.heroScale : g.trunkScale;
+      // Dwelling at the web/cocoon set-pieces uses a scale fit to THAT local
+      // geometry (see `WEB_SCALE_MIN/MAX`, `WRAP_SCALE_MIN/MAX`) rather than
+      // the lane-width `trunkScale`, which is sized for the open margin the
+      // rig otherwise walks in — reusing it here let the legs dwarf a web or
+      // cocoon far smaller than that margin.
+      const webScale = g.webZone?.scale ?? g.trunkScale;
+      const wrapScale = g.wrapZone?.scale ?? g.trunkScale;
       const now = performance.now();
       const sway = Math.sin(now / 760) * 0.06;
+
+      // Hero glance: looks toward whichever pillar card/CTA is hovered, else
+      // the raw cursor, else just sways in place — clamped to a small arc
+      // around `introEndAngle` so it reads as a head-turn, not a spin.
+      let lookTarget: [number, number] | null = null;
+      let restHeading = g.introEndAngle + sway;
+      if (atRest && !reduced && finePointer && !g.heroMobile) {
+        if (glanceEl) {
+          const r = glanceEl.getBoundingClientRect();
+          lookTarget = [r.left + r.width / 2, r.top + r.height / 2 + window.scrollY];
+        } else {
+          lookTarget = mouseDoc;
+        }
+        if (lookTarget) {
+          const anchor = g.trace.at(g.introLen);
+          const rawAngle = Math.atan2(lookTarget[1] - anchor.y, lookTarget[0] - anchor.x);
+          const maxTurn = 0.55; // ~32°
+          const delta = Math.max(-maxTurn, Math.min(maxTurn, angleDelta(g.introEndAngle, rawAngle)));
+          restHeading = g.introEndAngle + delta + sway;
+        }
+      }
 
       // While parked at the web, ride the active thread's tip instead of the
       // main trunk trace — walking (gait-animated) while a thread is still
@@ -805,26 +1076,37 @@ export function MascotOverlay() {
       setSnapshot(
         parkedAtWeb && webRigPose
           ? rig.update(webRigPose.path, webRigPose.d, {
-              scale: g.trunkScale,
+              scale: webScale,
               moving: !reduced && webWeaving,
               idle: reduced || !webWeaving,
               snap: reduced,
             })
           : parkedAtWrap && wrapRigPose
             ? rig.update(wrapRigPose.path, wrapRigPose.d, {
-                scale: g.trunkScale,
+                scale: wrapScale,
                 moving: !reduced && wrapWalking,
                 idle: reduced || !wrapWalking,
                 snap: reduced,
               })
-            : rig.update(g.trace, d, {
-                scale,
-                moving,
-                idle: parked || !moving,
-                heading: reduced ? undefined : atRest ? g.introEndAngle + sway : undefined,
-                reach: atRest && finePointer && !g.heroMobile ? mouseDoc : null,
-                snap: reduced,
-              }),
+            : atFooterDock && g.footerDock
+              ? rig.update(mkPath([[g.footerDock.cx, g.footerDock.cy]]), 0, {
+                  scale: g.footerDock.scale,
+                  moving: false,
+                  idle: !reduced,
+                  // -90° makes `rotationDeg` (heading*180/π + 90) land on 0,
+                  // i.e. upright — matching the footer's own static LogoMark
+                  // instead of whatever angle the trunk arrived pointing at.
+                  heading: -Math.PI / 2,
+                  snap: reduced,
+                })
+              : rig.update(g.trace, d, {
+                  scale,
+                  moving,
+                  idle: parked || !moving,
+                  heading: reduced ? undefined : atRest ? restHeading : undefined,
+                  reach: atRest && finePointer && !g.heroMobile ? lookTarget : null,
+                  snap: reduced,
+                }),
       );
     }
 
@@ -866,6 +1148,10 @@ export function MascotOverlay() {
       stopTick();
       window.removeEventListener("scroll", tick);
       window.removeEventListener("pointermove", onMove);
+      for (const el of glanceTargets) {
+        el.removeEventListener("pointerenter", onGlanceEnter);
+        el.removeEventListener("pointerleave", onGlanceLeave);
+      }
     };
   }, []);
 
@@ -1122,6 +1408,16 @@ export function MascotOverlay() {
             transform={`translate(${wrapAlignRef.current.dx.toFixed(1)} ${wrapAlignRef.current.dy.toFixed(1)})`}
           >
             <RigSvg snapshot={snapshot} />
+          </g>
+        ) : parkedAtFooterRef.current ? (
+          // Settled on the footer's own logo mark: carry it onto the logo's
+          // live position same as the web/wrap docks above, and drop the
+          // legs so the rig's chip-glyph body reads as *becoming* the logo
+          // rather than a spider sitting next to it.
+          <g
+            transform={`translate(${footerAlignRef.current.dx.toFixed(1)} ${footerAlignRef.current.dy.toFixed(1)})`}
+          >
+            <RigSvg snapshot={{ ...snapshot, legs: [] }} />
           </g>
         ) : (
           <RigSvg snapshot={snapshot} />

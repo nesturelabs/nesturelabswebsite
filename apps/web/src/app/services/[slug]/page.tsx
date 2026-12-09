@@ -47,7 +47,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
     <main>
       <section className="mx-auto max-w-[1100px] px-5 pb-16 pt-32 sm:px-10 sm:pt-40 lg:px-20">
         <Reveal>
-          <Link href="/#services" className="inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-foreground">
+          <Link href="/services" className="inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-foreground">
             ← All services
           </Link>
 
@@ -77,13 +77,13 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
 
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
-              href="/#cta"
+              href="/contact"
               className="rounded-full bg-accent px-6 py-3 text-[13.5px] font-semibold text-white transition-colors hover:bg-accent-bright"
             >
               Start Your Project →
             </Link>
             <Link
-              href="/#portfolio"
+              href="/portfolio"
               className="rounded-full border border-border px-6 py-3 text-[13.5px] text-foreground transition-colors hover:border-accent"
             >
               See our work
@@ -98,7 +98,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
             <h2 className="font-heading text-[22px] font-semibold tracking-[-0.02em]">Related work</h2>
             <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
               {related.map((p) => (
-                <Link key={p.id} href="/#portfolio" className="group block">
+                <Link key={p.id} href="/portfolio" className="group block">
                   <div className="flex flex-col gap-3 rounded-[18px] border border-border bg-[#141417]/[.88] p-4 transition-colors group-hover:border-accent">
                     <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-border bg-[#0E0E0F]">
                       <CategoryArt category={p.category} className="absolute inset-0" />

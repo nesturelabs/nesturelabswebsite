@@ -47,7 +47,7 @@ export function ContactForm({
           {primaryLabel} →
         </button>
         <a
-          href="#portfolio"
+          href="/portfolio"
           className="flex min-h-[52px] items-center gap-2.5 rounded-full border border-border bg-[#141417]/[.88] px-6 text-[14.5px] font-medium transition-all hover:-translate-y-0.5 hover:border-accent"
         >
           {secondaryLabel}

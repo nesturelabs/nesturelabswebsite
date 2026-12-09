@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FloatingActions } from "@/components/layout/FloatingActions";
 import { ChatWidget } from "@/components/chat/ChatWidget";
 import { MascotOverlay } from "@/components/mascot/svg/MascotOverlay";
+import { BackgroundDepth } from "@/components/layout/BackgroundDepth";
 import { getSiteContent } from "@/lib/data";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nesturelabs.com";
@@ -90,6 +91,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             setting entirely. "user" defers to the OS setting rather than
             forcing it off outright. */}
         <MotionConfig reducedMotion="user">
+          <BackgroundDepth />
           <SiteHeader />
           {children}
           <SiteFooter content={content} />
