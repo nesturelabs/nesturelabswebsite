@@ -8,14 +8,55 @@ import {
   listPublishedTestimonials,
 } from "@nesturelabs/db";
 
+/**
+ * How long a database read may block a page render before we give up and serve
+ * the static fallback instead. Without this, an unreachable Supabase (paused
+ * project, DNS failure, network blip) makes *every* request hang for however
+ * long the platform's own connect timeout happens to be — measured at ~7s —
+ * so the whole site crawls rather than degrading. The trade-off is deliberate:
+ * a backend too slow to answer in time is treated the same as one that is
+ * down, which this app already handles by design (see CLAUDE.md).
+ */
+const DB_TIMEOUT_MS = 3000;
+
+class DbTimeout extends Error {
+  constructor() {
+    super(`timed out after ${DB_TIMEOUT_MS}ms`);
+  }
+}
+
+/**
+ * While the database is unreachable, skip straight to the fallback instead of
+ * making every single request re-pay `DB_TIMEOUT_MS`. Kept short so a recovered
+ * backend is picked up again quickly — pages revalidate on their own cadence
+ * (60s) anyway, so this never pins content to the fallback for long.
+ */
+const DB_COOLDOWN_MS = 10_000;
+let unreachableUntil = 0;
+
 async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
+  if (Date.now() < unreachableUntil) return fallback;
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await fn();
+    const value = await Promise.race([
+      fn(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new DbTimeout()), DB_TIMEOUT_MS);
+      }),
+    ]);
+    unreachableUntil = 0;
+    return value;
   } catch (err) {
+    unreachableUntil = Date.now() + DB_COOLDOWN_MS;
     if (process.env.NODE_ENV !== "production") {
       console.warn("[data] falling back to static content:", (err as Error).message);
     }
     return fallback;
+  } finally {
+    // Or the pending timer keeps the request's event loop work alive after a
+    // fast, successful read has already returned.
+    clearTimeout(timer);
   }
 }
 
