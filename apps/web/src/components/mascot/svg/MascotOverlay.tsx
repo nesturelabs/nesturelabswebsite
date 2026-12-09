@@ -113,6 +113,12 @@ interface Geometry {
     walkPaths: MascotPath[];
     /** Rig scale while dwelling here, fit to the cocoon rings' own radius — see `WRAP_SCALE_MIN/MAX`. */
     scale: number;
+    /** The thread the rig lays as it travels cocoon to cocoon, drawn behind it.
+     * The trunk's own stroke freezes at `entryLen` for as long as the rig is
+     * parked in this zone, so without this the spider walks off the end of the
+     * visible line and reads as detached from it. `cum` holds the arc length at
+     * each cocoon centre, so the reveal can track the rig's own position. */
+    trail: { d: string; len: number; cum: number[] };
   } | null;
   /** Where the trunk's terminus docks onto the footer's own logo mark, so
    * the rig can settle centred on/within it instead of stopping beside it. */
@@ -218,6 +224,7 @@ export function MascotOverlay() {
    * spider merely sitting next to it. */
   const parkedAtFooterRef = useRef(false);
   const wrapGroupRef = useRef<SVGGElement>(null);
+  const wrapTrailRef = useRef<SVGPathElement>(null);
   const cocoonRingRefs = useRef<(SVGCircleElement | null)[][]>([]);
   const cocoonActiveRefs = useRef<(SVGCircleElement | null)[]>([]);
   const cocoonLabelRefs = useRef<(SVGTextElement | null)[]>([]);
@@ -531,7 +538,18 @@ export function MascotOverlay() {
         // in the grid, so the rig never outgrows the tightest cocoon.
         const minCardSize = Math.min(...cards.map((c) => c.size));
         const outerRingR = minCardSize * 0.4 + 10;
+        const trailCum = [0];
+        for (let i = 1; i < cards.length; i++) {
+          trailCum.push(
+            trailCum[i - 1] + Math.hypot(cards[i].cx - cards[i - 1].cx, cards[i].cy - cards[i - 1].cy),
+          );
+        }
         return {
+          trail: {
+            d: cards.map((c, i) => `${i ? "L" : "M"}${c.cx.toFixed(1)} ${c.cy.toFixed(1)}`).join(""),
+            len: trailCum[trailCum.length - 1] || 0,
+            cum: trailCum,
+          },
           top,
           bottom,
           entryX,
@@ -992,6 +1010,19 @@ export function MascotOverlay() {
         // cocoon once all are done.
         if (zone.walkPaths.length > 0) {
           const pose = wrapActivePose(zone.cards.length, p);
+
+          // Draw the trail out to exactly where the rig has reached, so the
+          // thread always terminates under the spider rather than behind it.
+          const { cum, len } = zone.trail;
+          const reached =
+            "dwellAt" in pose
+              ? (cum[pose.dwellAt] ?? 0)
+              : cum[pose.walkFrom] +
+                ((cum[pose.walkFrom + 1] ?? cum[pose.walkFrom]) - cum[pose.walkFrom]) * pose.localP;
+          if (wrapTrailRef.current) {
+            wrapTrailRef.current.style.strokeDashoffset = String(Math.max(0, len - reached));
+          }
+
           if ("dwellAt" in pose) {
             const i = pose.dwellAt;
             const wp = i === 0 ? zone.walkPaths[0] : zone.walkPaths[i - 1];
@@ -1332,6 +1363,16 @@ export function MascotOverlay() {
       )}
       {geo.wrapZone && (
         <g ref={wrapGroupRef} fill="none" strokeLinejoin="round" opacity={0}>
+          {/* Behind the cocoons: the thread the rig lays between them, so the
+              line never stops short of wherever the spider actually is. */}
+          <path
+            ref={wrapTrailRef}
+            d={geo.wrapZone.trail.d}
+            stroke={MASCOT_ACCENT}
+            strokeWidth={1.1}
+            strokeDasharray={geo.wrapZone.trail.len}
+            strokeDashoffset={geo.wrapZone.trail.len}
+          />
           {geo.wrapZone.cards.map((card, i) => {
             const r0 = card.size * 0.13;
             const step = card.size * 0.09;
