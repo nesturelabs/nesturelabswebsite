@@ -37,5 +37,8 @@ yarn-error.log*
 !.vscode/extensions.json
 .idea/
 
+# browser automation scratch output (console logs, page snapshots, screenshots)
+.playwright-mcp/
+
 # large source assets, kept out of the repo
 design.zip
