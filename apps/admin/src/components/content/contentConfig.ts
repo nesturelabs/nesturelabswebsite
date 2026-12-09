@@ -1,0 +1,116 @@
+import { defaultSiteContent, type SiteContent } from "@nesturelabs/content";
+
+/**
+ * Which content groups get their own section, in the order they appear on the
+ * public site. `faq` is deliberately absent: it has its own database table and
+ * its own screen in the sidebar, and the copy in this JSON is only the fallback
+ * used when that table can't be read — editing it here would look like editing
+ * the live FAQ when it isn't.
+ */
+export const SECTIONS: { key: keyof SiteContent; title: string; description?: string }[] = [
+  { key: "hero", title: "Hero", description: "The headline block at the top of the homepage." },
+  { key: "pillars", title: "Hero pillars", description: "The four cards directly under the hero." },
+  { key: "howWeThink", title: "How we think", description: "The web-weaving section and its step list." },
+  { key: "problemsIntro", title: "Problems we solve", description: "Intro copy above the cocoon grid." },
+  { key: "services", title: "Services", description: "Drives the homepage, /services, and every /services/[slug] page." },
+  { key: "whyCards", title: "Why us", description: "Also shown on /about." },
+  { key: "process", title: "Process", description: "Also shown on /about and /services." },
+  { key: "trustedStats", title: "Trusted stats" },
+  { key: "resultStats", title: "Result stats" },
+  { key: "techStack", title: "Tech stack" },
+  { key: "blogPosts", title: "Blog posts", description: "Also shown on /blog." },
+  { key: "cta", title: "Call to action", description: "Also shown on /contact." },
+  { key: "company", title: "Company", description: "Used across the header, footer and contact details." },
+];
+
+/**
+ * Per-field overrides, keyed by path with array indices stripped — so
+ * `services.description` covers every service. Anything not listed here falls
+ * back to a label derived from the key and a single-line input.
+ */
+export const FIELDS: Record<string, { label?: string; multiline?: boolean; help?: string }> = {
+  "hero.typedWords": { label: "Typed words", help: "Cycled one at a time after the headline." },
+  "hero.subcopy": { multiline: true },
+  "hero.primaryCta": { label: "Primary button" },
+  "hero.secondaryCta": { label: "Secondary button" },
+  "howWeThink.subcopy": { multiline: true },
+  "howWeThink.steps": { help: "The numbered list beside the web." },
+  "problemsIntro.subcopy": { multiline: true },
+  "pillars.description": { multiline: true },
+  "pillars.icon": { help: "Icon key — must match one the site knows how to render." },
+  "services.index": { label: "Number", help: "Shown as the card's index, e.g. 01." },
+  "services.problem": { help: "The problem this service answers, shown above the title." },
+  "services.description": { multiline: true },
+  "services.bullets": { help: "Short tags listed under the description." },
+  "services.icon": { help: "Icon key — also selects which projects count as related work." },
+  "whyCards.description": { multiline: true },
+  "process.description": { multiline: true },
+  "techStack.short": { label: "Short label", help: "Used where space is tight." },
+  "blogPosts.excerpt": { multiline: true },
+  "blogPosts.readTime": { label: "Read time" },
+  "cta.subcopy": { multiline: true },
+  "cta.primaryCta": { label: "Primary button" },
+  "cta.secondaryCta": { label: "Secondary button" },
+  "cta.badges": { help: "Reassurance chips under the buttons." },
+  "company.whatsapp": { label: "WhatsApp" },
+  "company.social.x": { label: "X" },
+};
+
+/** Which field identifies an item in a collapsed list row. */
+const TITLE_FIELDS = ["title", "label", "headline", "question", "name"];
+
+export function itemSummary(item: unknown, index: number): string {
+  if (typeof item === "string") return item || `Item ${index + 1}`;
+  if (item && typeof item === "object") {
+    const record = item as Record<string, unknown>;
+    for (const key of TITLE_FIELDS) {
+      const value = record[key];
+      if (typeof value === "string" && value.trim()) return value;
+    }
+  }
+  return `Item ${index + 1}`;
+}
+
+/** "readTime" -> "Read time", "typedWords" -> "Typed words". */
+export function labelFor(path: string, key: string): string {
+  const override = FIELDS[path]?.label;
+  if (override) return override;
+  const spaced = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1).toLowerCase();
+}
+
+function blank(sample: unknown): unknown {
+  if (typeof sample === "string") return "";
+  if (Array.isArray(sample)) return [];
+  if (sample && typeof sample === "object") {
+    return Object.fromEntries(Object.entries(sample).map(([k, v]) => [k, blank(v)]));
+  }
+  return "";
+}
+
+/**
+ * Blank templates for "Add item", derived from the shipped defaults rather than
+ * hand-written: an empty array in the stored content carries no shape of its
+ * own, and the defaults are guaranteed to hold one of everything.
+ */
+const TEMPLATES = new Map<string, unknown>();
+
+(function collect(value: unknown, path: string) {
+  if (Array.isArray(value)) {
+    if (value.length > 0) {
+      TEMPLATES.set(path, blank(value[0]));
+      collect(value[0], path);
+    }
+    return;
+  }
+  if (value && typeof value === "object") {
+    for (const [key, child] of Object.entries(value)) {
+      collect(child, path ? `${path}.${key}` : key);
+    }
+  }
+})(defaultSiteContent, "");
+
+export function newItemFor(path: string): unknown {
+  const template = TEMPLATES.get(path);
+  return template === undefined ? "" : structuredClone(template);
+}
