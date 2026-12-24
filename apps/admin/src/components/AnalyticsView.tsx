@@ -35,7 +35,7 @@ export function AnalyticsView({ stats, days }: { stats: PageViewStats; days: num
       <div className="mb-6 flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">Analytics</h1>
-          <p className="mt-1 text-sm text-muted">Cookieless and anonymous: no IPs, no identifiers. Days are in UTC.</p>
+          <p className="mt-1 text-sm text-muted">Cookieless and anonymous: no IPs, no identifiers. Days are in UTC. Visits older than 13 months are deleted automatically.</p>
         </div>
         <nav className="flex gap-1 rounded-full border border-border p-1">
           {RANGES.map((r) => (

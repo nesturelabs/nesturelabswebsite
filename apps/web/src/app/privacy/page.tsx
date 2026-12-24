@@ -43,7 +43,7 @@ export default async function PrivacyPage() {
               hosting provider, and whether you are on a phone, tablet or computer. We do not store your IP address,
               browser details or any identifier, and we set no cookies, so these figures cannot be tied to you or
               followed from one visit to the next. If your browser sends a Do Not Track or Global Privacy Control signal,
-              nothing is recorded.
+              nothing is recorded. Visit statistics are deleted after 13 months.
             </>,
             <>
               <span className="text-foreground">Server logs.</span> Our hosting provider keeps standard technical logs
