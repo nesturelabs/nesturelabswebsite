@@ -21,6 +21,8 @@ Turborepo monorepo: `apps/web` (public site), `apps/admin` (CMS), `packages/db` 
 - Public API routes (`/api/chat`, `/api/contact`, `/api/track`) are rate-limited per IP via `apps/web/src/lib/rateLimit.ts` — in-memory, per server instance (marked `shortcut:`; move to a shared store if abuse gets through). `/api/track` treats its body as untrusted, always answers 204, and stores no IP, user agent or identifier; tracking runs only in production and honours Do Not Track / Global Privacy Control.
 - `apps/web/src/app/privacy/page.tsx` describes exactly what the site collects. Update it whenever data collection changes. Privacy and Terms carry a "draft pending legal review" banner (`review` prop) until reviewed.
 - Admin uploads go to the public `media` Storage bucket through the `uploadImage` server action. Allowed types/size live in `apps/admin/src/lib/media.ts` and must match `supabase/migrations/*_media_bucket.sql`. SVG is deliberately excluded. Stored names are generated, never the uploader's.
+- `next/image` only optimises our own files and public Supabase Storage URLs (`images.remotePatterns` in `apps/web/next.config.ts`, mirrored by `canOptimize()` in `apps/web/src/lib/images.ts` — change both together). Editors can paste any URL, so render editor-supplied images through `CoverImage` or a `canOptimize()` check, never a bare `<Image>`.
+- `page_views` older than 13 months are deleted nightly by a pg_cron job (`*_page_views_retention.sql`); the period is also stated on the Analytics screen and in the privacy policy.
 - Markdown (blog bodies, chat) renders through react-markdown, which drops raw HTML and unsafe URL protocols — don't add `rehype-raw`.
 
 ## Admin app
@@ -36,7 +38,7 @@ Turborepo monorepo: `apps/web` (public site), `apps/admin` (CMS), `packages/db` 
 - No test framework: non-trivial pure logic has assert-based self-checks run with `npx tsx <file>` — `apps/web/src/lib/{visits,rateLimit}.check.ts`, `apps/admin/src/lib/{password,media,csv}.check.ts`, `packages/db/src/records.check.ts`. Add one for new parsing, security or validation logic. Also `npm run typecheck` / `npm run lint` per workspace.
 - **Never run `next build` while `next dev` is running for the same app** — they share `.next`; the dev server starts 404ing its own chunks, nothing hydrates, and every Framer Motion reveal sticks at opacity 0 (looks like a rendering bug, isn't). Stop dev, build, delete `.next`, restart dev.
 - Admin pages need a login. For a visual check without one, temporarily add the route to the matcher exclusion in `apps/admin/src/middleware.ts` (or a throwaway `preview-scratch` route), and revert — confirm `git diff` on middleware is empty. Folders starting with `_` under `app/` are private and won't route.
-- The browser extension's `resize_window` doesn't change the page's viewport width, so it can't verify mobile layouts.
+- The Chrome extension's `resize_window` doesn't change the page's viewport width; use the Playwright tools' `browser_resize` to check mobile layouts (screenshots must be saved under the repo, e.g. `.playwright-mcp/`, which is gitignored).
 
 ## Design and the mascot
 
