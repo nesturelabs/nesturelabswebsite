@@ -26,6 +26,8 @@ export default auth((req) => {
 });
 
 export const config = {
+  // Vercel services reject Edge Functions, so the middleware runs on Node (stable since Next 15.5).
+  runtime: "nodejs",
   // "/" on its own: with basePath, the pattern below doesn't match the bare /admin, which left the dashboard unguarded.
   matcher: ["/", "/((?!api/auth|_next/static|_next/image|favicon.ico).*)"],
 };
