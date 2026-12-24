@@ -5,7 +5,7 @@ import { poppins, inter, jetbrainsMono } from "@/lib/fonts";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FloatingActions } from "@/components/layout/FloatingActions";
-import { ChatWidget } from "@/components/chat/ChatWidget";
+import { RoboSpiderMount } from "@/components/robospider/RoboSpiderMount";
 import { MascotOverlay } from "@/components/mascot/svg/MascotOverlay";
 import { BackgroundDepth } from "@/components/layout/BackgroundDepth";
 import { VisitTracker } from "@/components/layout/VisitTracker";
@@ -101,7 +101,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {children}
           <SiteFooter content={content} />
           <FloatingActions whatsapp={content.company.whatsapp} />
-          <ChatWidget companyName={content.company.name} />
+          <RoboSpiderMount companyName={content.company.name} chatSpider={content.chatSpider} />
           <MascotOverlay />
         </MotionConfig>
       </body>

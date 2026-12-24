@@ -17,7 +17,6 @@ type Mode = "nest" | "roam" | "rest" | "follow" | "drag" | "chat";
 
 const ROAM_SPEED = 90; // px/s
 const FOLLOW_SPEED = 160;
-const DRAG_SPEED = 1400;
 const LEAD_IN = 90; // path segment behind the spider, so the gait carries on instead of snapping per move
 const HIT = 56; // hit box (px), centred on the body
 
@@ -131,7 +130,9 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
 
       // Decide where to go.
       if (m === "drag" && c) {
-        walkTo(c);
+        // Picked up: it hangs right under the pointer, legs at rest, instead of chasing it.
+        pos.current = { x: c.x, y: c.y };
+        path.current = null;
       } else if (m === "follow" && c) {
         const t = followTarget(pos.current, c);
         const end = path.current?.at(path.current.length);
@@ -146,8 +147,8 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
       // Advance along the path.
       const p = path.current;
       let moving = false;
-      if (p && (m === "roam" || m === "follow" || m === "drag")) {
-        const speed = m === "drag" ? DRAG_SPEED : m === "follow" ? FOLLOW_SPEED : ROAM_SPEED;
+      if (p && (m === "roam" || m === "follow")) {
+        const speed = m === "follow" ? FOLLOW_SPEED : ROAM_SPEED;
         d.current = Math.min(p.length, d.current + speed * dt);
         const at = p.at(d.current);
         pos.current = { x: at.x, y: at.y };
@@ -163,7 +164,7 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
       }
 
       // Standing still: face the cursor when it's near, and reach for it.
-      const near = c && Math.hypot(c.x - pos.current.x, c.y - pos.current.y) < 220 ? c : null;
+      const near = m !== "drag" && c && Math.hypot(c.x - pos.current.x, c.y - pos.current.y) < 220 ? c : null;
       if (!moving && near) heading.current = Math.atan2(near.y - pos.current.y, near.x - pos.current.x);
       const here = moving && p ? p : mkPath([[pos.current.x, pos.current.y]]);
       setSnapshot(
@@ -287,6 +288,11 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
       setBubble(false);
       setMode("drag");
     }
+    // Move it here, not only in the animation frame, so a drag never lags or gets lost on a slow device.
+    if (p.dragging) {
+      pos.current = clampToView(cursor.current, view());
+      e.currentTarget.style.transform = `translate(${pos.current.x - HIT / 2}px, ${pos.current.y - HIT / 2}px)`;
+    }
   }
   function onPointerUp() {
     const p = press.current;
@@ -305,7 +311,10 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
   if (!ready) return null;
 
   const spiderAt = mode === "nest" ? nestPoint() : pos.current;
-  const panelAt = panelPosition(spiderAt, panelSize(), view());
+  const showPill = finePointer && chatOpen && !still && mode !== "nest";
+  // The follow pill sits above the panel, so place the two as one block.
+  const block = panelSize();
+  const panelAt = panelPosition(spiderAt, { w: block.w, h: block.h + (showPill ? 40 : 0) }, view());
   const label = chatOpen ? "Close chat" : "Chat with our AI assistant";
 
   return (
@@ -378,7 +387,7 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
           className="fixed z-[60]"
           style={{ left: panelAt.x, top: panelAt.y, visibility: chatOpen ? "visible" : "hidden" }}
         >
-          {finePointer && chatOpen && !still && mode !== "nest" && (
+          {showPill && (
             <button
               type="button"
               onClick={() => setFollowing((f) => !f)}
