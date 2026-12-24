@@ -14,6 +14,7 @@ import {
   toContactSubmission,
   toFaqItem,
   toNewsletterSubscriber,
+  toTestimonialInvite,
   toProject,
   toTestimonial,
 } from "./records";
@@ -26,6 +27,7 @@ import type {
   FaqInput,
   FaqItem,
   NewsletterSubscriber,
+  TestimonialInvite,
   Project,
   ProjectInput,
   Testimonial,
@@ -251,6 +253,29 @@ export async function deleteContactSubmission(id: string): Promise<void> {
 }
 
 export const countContactSubmissions = () => count("contact_submissions");
+
+// --- Testimonial invites -----------------------------------------------------
+
+/** Stores only the token's hash; the caller shows the link (with the raw token) once. */
+export async function createTestimonialInvite(clientLabel: string, tokenHash: string): Promise<void> {
+  const { error } = await getAdminClient().from("testimonial_invites").insert({ client_label: clientLabel, token_hash: tokenHash });
+  if (error) fail("create testimonial invite", error);
+}
+
+export async function listTestimonialInvites(): Promise<TestimonialInvite[]> {
+  const { data, error } = await getAdminClient()
+    .from("testimonial_invites")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) fail("testimonial invites", error);
+  return data.map(toTestimonialInvite);
+}
+
+export async function deleteTestimonialInvite(id: string): Promise<void> {
+  const { error } = await getAdminClient().from("testimonial_invites").delete().eq("id", id);
+  if (error) fail("delete testimonial invite", error);
+}
 
 // --- Newsletter ------------------------------------------------------------
 

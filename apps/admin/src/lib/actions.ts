@@ -4,9 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { headers } from "next/headers";
 import { siteContentSchema, slugify, type SiteContent } from "@nesturelabs/content";
 import * as db from "@nesturelabs/db/admin";
+import type { ProjectInput } from "@nesturelabs/db";
 import { auth } from "@/auth";
 import { checkNewPassword, checkPassword } from "@/lib/password";
 import { checkImage, imageExtension } from "@/lib/media";
@@ -27,6 +29,7 @@ const projectSchema = z.object({
   imageUrl: z.string().optional(),
   liveUrl: z.string().optional(),
   body: z.string().optional(),
+  kind: z.enum(["client", "product"]).default("client"),
   order: z.coerce.number().default(0),
   published: z.coerce.boolean().default(true),
 });
@@ -38,14 +41,16 @@ export async function saveProject(id: string | null, formData: FormData) {
   const raw = Object.fromEntries(formData.entries());
   const data = projectSchema.parse({ ...raw, published: formData.get("published") === "on" });
 
-  const write = (d: typeof data) => (id ? db.updateProject(id, d) : db.createProject(d));
+  const write = (d: ProjectInput) => (id ? db.updateProject(id, d) : db.createProject(d));
   try {
     await write(data);
   } catch (err) {
     if (!/schema cache|does not exist/i.test((err as Error).message)) throw err;
-    // Before the case-study migration the body column is missing: an empty one can simply be left out.
-    if (data.body?.trim()) throw new Error(`Case study text can't be saved until ${CASE_STUDY_MIGRATION} is applied.`);
-    await write({ ...data, body: undefined });
+    // Before the case-study migration the body and kind columns are missing; defaults can simply be left out.
+    if (data.body?.trim() || data.kind === "product") {
+      throw new Error(`Case study text and "Our product" can't be saved until ${CASE_STUDY_MIGRATION} is applied.`);
+    }
+    await write({ ...data, body: undefined, kind: undefined });
   }
   revalidatePath("/projects");
   redirect("/projects");
@@ -74,18 +79,42 @@ const testimonialSchema = z.object({
   published: z.coerce.boolean().default(true),
 });
 
-export async function saveTestimonial(id: string | null, formData: FormData) {
+/** Edit and approve only: testimonials are written by clients through invite links, never created here. */
+export async function saveTestimonial(id: string, formData: FormData) {
   await requireAuth();
   const raw = Object.fromEntries(formData.entries());
   const data = testimonialSchema.parse({ ...raw, published: formData.get("published") === "on" });
-
-  if (id) {
-    await db.updateTestimonial(id, data);
-  } else {
-    await db.createTestimonial(data);
-  }
+  await db.updateTestimonial(id, data);
   revalidatePath("/testimonials");
   redirect("/testimonials");
+}
+
+export type InviteState = { link?: string; error?: string } | undefined;
+
+/** Creates a one-time testimonial link for a client. The token is shown once and only its hash is stored. */
+export async function createTestimonialInvite(_prev: InviteState, formData: FormData): Promise<InviteState> {
+  await requireAuth();
+  const clientLabel = String(formData.get("clientLabel") ?? "").trim();
+  if (!clientLabel || clientLabel.length > 120) return { error: "Enter who the link is for (up to 120 characters)." };
+  const token = randomBytes(32).toString("base64url");
+  try {
+    await db.createTestimonialInvite(clientLabel, createHash("sha256").update(token).digest("hex"));
+  } catch (err) {
+    if (/schema cache|does not exist/i.test((err as Error).message)) {
+      return { error: `Invites need ${CASE_STUDY_MIGRATION} to be applied first.` };
+    }
+    throw err;
+  }
+  revalidatePath("/testimonials");
+  // The admin lives under /admin on the site's own domain, so the request host is the site's host.
+  const h = await headers();
+  return { link: `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/testimonial/${token}` };
+}
+
+export async function revokeTestimonialInvite(id: string) {
+  await requireAuth();
+  await db.deleteTestimonialInvite(id);
+  revalidatePath("/testimonials");
 }
 
 export async function deleteTestimonial(id: string) {

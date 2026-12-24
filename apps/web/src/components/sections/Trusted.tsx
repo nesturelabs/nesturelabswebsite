@@ -1,11 +1,15 @@
 import type { SiteContent } from "@nesturelabs/content";
 import { Reveal } from "@/components/ui/Reveal";
 import { Counter } from "@/components/ui/Counter";
+import { getProjects } from "@/lib/data";
+import { liveStats } from "@/lib/liveStats";
 
-const CLIENTS = ["CLIENT A", "CLIENT B", "CLIENT C", "CLIENT D", "CLIENT E", "CLIENT F", "CLIENT G"];
-
-export function Trusted({ content }: { content: SiteContent }) {
+export async function Trusted({ content }: { content: SiteContent }) {
   const intro = content.sections.trusted;
+  const [stats, projects] = await Promise.all([liveStats(content.trustedStats), getProjects()]);
+  // Real project names, repeated so a short list still fills the scrolling strip.
+  const names = projects.map((p) => p.title);
+  const marquee = names.length ? Array.from({ length: Math.ceil(8 / names.length) }, () => names).flat() : [];
   return (
     <section id="trusted" className="border-y border-border bg-[#0E0E0F]/40 py-16">
       <div className="mx-auto max-w-[1440px] px-5 sm:px-10 lg:px-20">
@@ -28,12 +32,12 @@ export function Trusted({ content }: { content: SiteContent }) {
         <div className="nl-marquee-track flex w-max gap-[18px]">
           {[0, 1].map((rep) => (
             <div key={rep} aria-hidden={rep === 1} className="flex gap-[18px] pr-[18px]">
-              {CLIENTS.map((c) => (
+              {marquee.map((c, i) => (
                 <div
-                  key={c}
-                  className="flex h-[66px] w-[172px] items-center justify-center rounded-xl border border-border bg-[#141417]/[.88] font-mono text-[11px] tracking-[0.14em] text-muted"
+                  key={i}
+                  className="flex h-[66px] min-w-[172px] items-center justify-center whitespace-nowrap rounded-xl border border-border bg-[#141417]/[.88] px-6 font-mono text-[11px] tracking-[0.14em] text-muted"
                 >
-                  [{c}]
+                  {c.toUpperCase()}
                 </div>
               ))}
             </div>
@@ -41,7 +45,7 @@ export function Trusted({ content }: { content: SiteContent }) {
         </div>
       </div>
       <div id="trusted-grid" className="mx-auto mt-14 grid max-w-[1440px] grid-cols-2 gap-4 px-5 sm:px-10 lg:grid-cols-4 lg:px-20">
-        {content.trustedStats.map((s) => (
+        {stats.map((s) => (
           <div
             key={s.label}
             data-mascot-card

@@ -1,7 +1,19 @@
 import Link from "next/link";
+import type { SiteContent } from "@nesturelabs/content";
 import { LogoMark } from "@/components/ui/LogoMark";
 import { NewsletterSignup } from "@/components/ui/NewsletterSignup";
-import type { SiteContent } from "@nesturelabs/content";
+import type { IconType } from "react-icons";
+import { FaFacebookF, FaGithub, FaInstagram, FaLinkedinIn, FaTiktok, FaXTwitter, FaYoutube } from "react-icons/fa6";
+
+const SOCIAL: { key: keyof SiteContent["company"]["social"]; label: string; Icon: IconType }[] = [
+  { key: "linkedin", label: "LinkedIn", Icon: FaLinkedinIn },
+  { key: "x", label: "X", Icon: FaXTwitter },
+  { key: "github", label: "GitHub", Icon: FaGithub },
+  { key: "instagram", label: "Instagram", Icon: FaInstagram },
+  { key: "facebook", label: "Facebook", Icon: FaFacebookF },
+  { key: "youtube", label: "YouTube", Icon: FaYoutube },
+  { key: "tiktok", label: "TikTok", Icon: FaTiktok },
+];
 
 export function SiteFooter({ content }: { content: SiteContent }) {
   const year = new Date().getFullYear();
@@ -25,16 +37,19 @@ export function SiteFooter({ content }: { content: SiteContent }) {
             </span>
           </div>
           <p className="max-w-[34ch] text-sm leading-relaxed text-muted">{content.company.tagline}</p>
-          <div className="flex gap-2">
-            {(["linkedin", "x", "github", "instagram"] as const).map((k) => (
-              <Link
-                key={k}
-                href={content.company.social[k] || "#"}
-                aria-label={k}
-                className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-border font-mono text-[11px] text-muted hover:border-accent hover:text-foreground"
+          <div className="flex flex-wrap gap-2">
+            {/* Accounts left as "#" (or empty) in Site Content are hidden rather than linking nowhere. */}
+            {SOCIAL.filter(({ key }) => content.company.social[key] && content.company.social[key] !== "#").map(({ key, label, Icon }) => (
+              <a
+                key={key}
+                href={content.company.social[key]}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${content.company.name} on ${label}`}
+                className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-border text-muted hover:border-accent hover:text-foreground"
               >
-                {k.slice(0, 2)}
-              </Link>
+                <Icon size={15} aria-hidden />
+              </a>
             ))}
           </div>
         </div>
@@ -46,9 +61,17 @@ export function SiteFooter({ content }: { content: SiteContent }) {
           <Link href={`mailto:${content.company.email}`} className="text-[13.5px] text-muted hover:text-foreground">
             {content.company.email}
           </Link>
-          <Link href="/contact" className="text-[13.5px] text-muted hover:text-foreground">
+          <a
+            href={`https://wa.me/${content.company.whatsapp.replace(/\D/g, "")}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[13.5px] text-muted hover:text-foreground"
+          >
             WhatsApp {content.company.whatsapp}
-          </Link>
+          </a>
+          <a href={`tel:${content.company.whatsapp.replace(/[^\d+]/g, "")}`} className="text-[13.5px] text-muted hover:text-foreground">
+            Call {content.company.whatsapp}
+          </a>
           <div className="text-[13.5px] text-muted">{content.company.location}</div>
         </div>
       </div>

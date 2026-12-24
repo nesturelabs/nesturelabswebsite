@@ -43,6 +43,11 @@ export default async function PrivacyPage() {
               whenever you ask.
             </>,
             <>
+              <span className="text-foreground">Testimonials.</span> If we invite you to review our work, the text,
+              name, role, company and rating you send through that private link. Nothing is published until we have
+              read it, and we remove it whenever you ask.
+            </>,
+            <>
               <span className="text-foreground">Booking a call.</span> If you book a consultation, the scheduling form
               on our booking page is run by our scheduling provider, and what you enter there (such as your name, email
               and chosen time) goes to them and to us so we can meet you.

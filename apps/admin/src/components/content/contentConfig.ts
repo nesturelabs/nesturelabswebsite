@@ -1,4 +1,4 @@
-import { defaultSiteContent, type SiteContent } from "@nesturelabs/content";
+import { defaultSiteContent, STAT_SOURCES, type SiteContent } from "@nesturelabs/content";
 
 /**
  * Which content groups get their own section, in the order they appear on the
@@ -34,7 +34,7 @@ export const SECTIONS: { key: keyof SiteContent; title: string; description?: st
  * `services.description` covers every service. Anything not listed here falls
  * back to a label derived from the key and a single-line input.
  */
-export const FIELDS: Record<string, { label?: string; multiline?: boolean; help?: string }> = {
+export const FIELDS: Record<string, { label?: string; multiline?: boolean; help?: string; options?: { value: string; label: string }[] }> = {
   // `*.key` applies to that key under any parent; an exact path still wins.
   "*.subcopy": { multiline: true },
   "*.description": { multiline: true },
@@ -56,6 +56,16 @@ export const FIELDS: Record<string, { label?: string; multiline?: boolean; help?
   "cta.badges": { help: "Reassurance chips under the buttons." },
   "company.whatsapp": { label: "WhatsApp" },
   "company.social.x": { label: "X" },
+  "company.social.youtube": { label: "YouTube" },
+  "company.social.tiktok": { label: "TikTok" },
+  "company.social.linkedin": { label: "LinkedIn" },
+  "company.social.github": { label: "GitHub" },
+  "*.auto": {
+    label: "Count automatically",
+    options: Object.entries(STAT_SOURCES).map(([value, label]) => ({ value, label })),
+    help: "Anything but \"Off\" replaces the value with a live count, so it grows as you add projects or posts. The value then works as a suffix, e.g. + (or leave it empty).",
+  },
+  "*.since": { label: "Since year", help: "Only for \"Years since\": the year we started, e.g. 2021." },
   "booking.url": { label: "Booking link", help: "Your public scheduling page, e.g. https://cal.com/nesturelabs/consultation. Must start with https://." },
   "booking.intro": { multiline: true },
   "booking.writeInstead": { label: "Contact-form link text" },

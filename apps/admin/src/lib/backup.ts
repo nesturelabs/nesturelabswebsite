@@ -26,6 +26,7 @@ export const backupSchema = z.object({
       liveUrl: nullableText,
       // Optional: backups from before case studies have none, and restoring them leaves the text alone.
       body: z.string().optional(),
+      kind: z.enum(["client", "product"]).optional(),
       order: z.number().int(),
       published: z.boolean(),
     }),

@@ -73,6 +73,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     url: SITE_URL,
     logo: `${SITE_URL}/brand/logo-dark.svg`,
     email: content.company.email,
+    // The one company number (calls and WhatsApp), straight from Site Content — never a second, hard-coded one.
+    telephone: content.company.whatsapp,
+    contactPoint: { "@type": "ContactPoint", contactType: "customer service", telephone: content.company.whatsapp, email: content.company.email },
     address: { "@type": "PostalAddress", addressLocality: content.company.location },
     sameAs: Object.values(content.company.social).filter((v) => v && v !== "#"),
   };

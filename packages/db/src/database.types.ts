@@ -39,6 +39,12 @@ export type Database = {
         Update: { id?: never; email?: string; source?: string; created_at?: string };
         Relationships: [];
       };
+      testimonial_invites: {
+        Row: { id: string; token_hash: string; client_label: string; created_at: string; expires_at: string; used_at: string | null; testimonial_id: string | null };
+        Insert: { id?: string; token_hash: string; client_label: string; created_at?: string; expires_at?: string; used_at?: string | null; testimonial_id?: string | null };
+        Update: { id?: string; token_hash?: string; client_label?: string; created_at?: string; expires_at?: string; used_at?: string | null; testimonial_id?: string | null };
+        Relationships: [];
+      };
       site_settings_history: {
         Row: { id: number; content: Json; replaced_by: string | null; replaced_at: string };
         Insert: { id?: never; content: Json; replaced_by?: string | null; replaced_at?: string };
@@ -192,6 +198,7 @@ export type Database = {
           image_url: string | null;
           live_url: string | null;
           body: string;
+          kind: string;
           sort_order: number;
           published: boolean;
           created_at: string;
@@ -208,6 +215,7 @@ export type Database = {
           image_url?: string | null;
           live_url?: string | null;
           body?: string;
+          kind?: string;
           sort_order?: number;
           published?: boolean;
           created_at?: string;
@@ -224,6 +232,7 @@ export type Database = {
           image_url?: string | null;
           live_url?: string | null;
           body?: string;
+          kind?: string;
           sort_order?: number;
           published?: boolean;
           created_at?: string;
@@ -294,6 +303,11 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      testimonial_invite_label: { Args: { token: string }; Returns: string | null };
+      submit_testimonial: {
+        Args: { token: string; quote: string; client_name: string; role: string; company: string; rating: number };
+        Returns: boolean;
+      };
       page_view_stats: {
         Args: { since: string };
         Returns: Json;

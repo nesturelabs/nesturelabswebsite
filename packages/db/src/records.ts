@@ -19,11 +19,15 @@ export interface Project {
   liveUrl: string | null;
   /** Markdown case study, shown at /portfolio/[slug]; "" when there is none. */
   body: string;
+  kind: ProjectKind;
   order: number;
   published: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
+
+/** Work done for a client, or one of our own products. */
+export type ProjectKind = "client" | "product";
 
 export interface ProjectInput {
   title: string;
@@ -34,8 +38,9 @@ export interface ProjectInput {
   result?: string | null;
   imageUrl?: string | null;
   liveUrl?: string | null;
-  /** Left out of the write when undefined, so saves work before the case-study migration adds the column. */
+  /** body and kind are left out of the write when undefined, so saves work before the case-study migration adds them. */
   body?: string;
+  kind?: ProjectKind;
   order: number;
   published: boolean;
 }
@@ -137,6 +142,24 @@ export function toNewsletterSubscriber(r: Row<"newsletter_subscribers">): Newsle
   return { id: r.id, email: r.email, source: r.source, createdAt: new Date(r.created_at) };
 }
 
+export interface TestimonialInvite {
+  id: string;
+  clientLabel: string;
+  createdAt: Date;
+  expiresAt: Date;
+  usedAt: Date | null;
+}
+
+export function toTestimonialInvite(r: Row<"testimonial_invites">): TestimonialInvite {
+  return {
+    id: r.id,
+    clientLabel: r.client_label,
+    createdAt: new Date(r.created_at),
+    expiresAt: new Date(r.expires_at),
+    usedAt: r.used_at ? new Date(r.used_at) : null,
+  };
+}
+
 export interface AdminUser {
   id: string;
   email: string;
@@ -164,6 +187,7 @@ export function toProject(r: Row<"projects">): Project {
     liveUrl: r.live_url,
     // undefined until the case-study migration has run.
     body: r.body ?? "",
+    kind: r.kind === "product" ? "product" : "client",
     order: r.sort_order,
     published: r.published,
     createdAt: new Date(r.created_at),
@@ -182,6 +206,7 @@ export function projectRow(i: ProjectInput): Insert<"projects"> {
     image_url: optional(i.imageUrl),
     live_url: optional(i.liveUrl),
     ...(i.body !== undefined && { body: i.body }),
+    ...(i.kind !== undefined && { kind: i.kind }),
     sort_order: i.order,
     published: i.published,
   };

@@ -10,6 +10,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { CoverImage } from "@/components/ui/CoverImage";
 import { CategoryArt } from "@/components/ui/CategoryArt";
 import { embedUrl } from "@/lib/booking";
+import { canPreview } from "@/lib/livePreview";
 
 // Projects are edited in the admin: render on demand, revalidate on the site's usual cadence.
 export const revalidate = 60;
@@ -38,6 +39,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function CaseStudyPage({ params }: { params: Promise<{ slug: string }> }) {
   const [project, { booking }] = await Promise.all([findProject((await params).slug), getSiteContent()]);
   if (!project) notFound();
+  const preview = await canPreview(project.liveUrl);
 
   return (
     <main>
@@ -49,6 +51,8 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
           <div className="mt-6 flex flex-wrap items-center gap-2.5 font-mono text-[10.5px] tracking-[0.14em] text-muted">
             <span className="rounded-full border border-border px-2 py-1 text-accent">{project.category.toUpperCase()}</span>
             <span>{project.sector.toUpperCase()}</span>
+            <span aria-hidden>·</span>
+            <span>{project.kind === "product" ? "OUR PRODUCT" : "CLIENT PROJECT"}</span>
           </div>
           <h1 className="mt-5 font-heading text-[32px] font-semibold leading-[1.08] tracking-[-0.03em] lg:text-[44px]">
             {project.title}
@@ -56,13 +60,36 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
           <p className="mt-5 text-[17px] leading-[1.7] text-muted">{project.summary}</p>
         </Reveal>
 
-        <div className="relative mt-10 aspect-[16/9] overflow-hidden rounded-[18px] border border-border bg-[#0E0E0F]">
-          {project.imageUrl ? (
-            <CoverImage src={project.imageUrl} alt="" priority />
-          ) : (
-            <CategoryArt category={project.category} className="absolute inset-0" />
-          )}
-        </div>
+        {preview && project.liveUrl ? (
+          // The site itself, live — only when its headers allow being framed (see canPreview).
+          <figure className="mt-10 overflow-hidden rounded-[18px] border border-border bg-[#0E0E0F]">
+            <figcaption className="flex items-center gap-3 border-b border-border px-4 py-2.5">
+              <span aria-hidden className="flex gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#2A2A2F]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#2A2A2F]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#2A2A2F]" />
+              </span>
+              <span className="truncate font-mono text-[11px] text-muted">{project.liveUrl.replace(/^https:\/\//, "")}</span>
+              <span className="ml-auto font-mono text-[10px] tracking-[0.14em] text-accent">LIVE PREVIEW</span>
+            </figcaption>
+            <iframe
+              src={project.liveUrl}
+              title={`${project.title} — live site`}
+              loading="lazy"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+              referrerPolicy="no-referrer"
+              className="block aspect-[16/10] w-full bg-white"
+            />
+          </figure>
+        ) : (
+          <div className="relative mt-10 aspect-[16/9] overflow-hidden rounded-[18px] border border-border bg-[#0E0E0F]">
+            {project.imageUrl ? (
+              <CoverImage src={project.imageUrl} alt="" priority />
+            ) : (
+              <CategoryArt category={project.category} className="absolute inset-0" />
+            )}
+          </div>
+        )}
 
         {(project.result || project.stack.length > 0 || project.liveUrl) && (
           <div className="mt-8 flex flex-wrap items-center gap-2.5">

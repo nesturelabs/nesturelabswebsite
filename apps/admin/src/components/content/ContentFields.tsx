@@ -27,7 +27,19 @@ export function ValueEditor({
     const config = fieldConfig(path);
     return (
       <>
-        {config?.multiline ? (
+        {config?.options ? (
+          <select
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="w-full rounded-lg border border-border bg-[#121214] px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-accent"
+          >
+            {config.options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        ) : config?.multiline ? (
           <Textarea rows={3} value={value} onChange={(e) => onChange(e.target.value)} />
         ) : (
           <Input value={value} onChange={(e) => onChange(e.target.value)} />

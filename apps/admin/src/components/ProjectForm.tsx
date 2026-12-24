@@ -32,6 +32,18 @@ export function ProjectForm({ project }: { project?: Project }) {
         </div>
       </div>
       <div>
+        <FieldLabel>Type</FieldLabel>
+        <select
+          name="kind"
+          defaultValue={project?.kind ?? "client"}
+          className="w-full rounded-lg border border-border bg-[#121214] px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-accent"
+        >
+          <option value="client">Client project</option>
+          <option value="product">Our own product</option>
+        </select>
+        <p className="mt-1.5 text-xs text-muted">Shown on the case study, and counted by the &quot;Client projects&quot; / &quot;Our own products&quot; stats.</p>
+      </div>
+      <div>
         <FieldLabel>Summary</FieldLabel>
         <Textarea name="summary" required rows={3} defaultValue={project?.summary} />
       </div>
@@ -61,6 +73,9 @@ export function ProjectForm({ project }: { project?: Project }) {
       <div>
         <FieldLabel>Live URL</FieldLabel>
         <Input name="liveUrl" defaultValue={project?.liveUrl ?? ""} placeholder="https://..." />
+        <p className="mt-1.5 text-xs text-muted">
+          https only. The case study shows the site itself in a live preview when the site allows it, and a link either way.
+        </p>
       </div>
       <label className="flex items-center gap-2 text-sm text-muted">
         <input type="checkbox" name="published" defaultChecked={project?.published ?? true} />

@@ -19,6 +19,8 @@ export type {
   FaqItem,
   NewsletterSubscriber,
   Project,
+  ProjectKind,
+  TestimonialInvite,
   ProjectInput,
   Testimonial,
   TestimonialInput,
@@ -106,6 +108,30 @@ export async function submitContactMessage(input: ContactInput): Promise<void> {
 export async function subscribeToNewsletter(email: string, source: string): Promise<void> {
   const { error } = await getPublicClient().from("newsletter_subscribers").insert({ email, source });
   if (error && error.code !== "23505") fail("newsletter signup", error);
+}
+
+/** Who a testimonial invite link is for, or null if it is unknown, used or expired (see submit_testimonial in the migrations). */
+export async function getTestimonialInviteLabel(token: string): Promise<string | null> {
+  const { data, error } = await getPublicClient().rpc("testimonial_invite_label", { token });
+  if (error) fail("testimonial invite", error);
+  return data;
+}
+
+/** Saves an unpublished testimonial and uses up the invite. False when the link is unknown, used or expired. */
+export async function submitTestimonial(
+  token: string,
+  t: { quote: string; clientName: string; role: string; company: string; rating: number },
+): Promise<boolean> {
+  const { data, error } = await getPublicClient().rpc("submit_testimonial", {
+    token,
+    quote: t.quote,
+    client_name: t.clientName,
+    role: t.role,
+    company: t.company,
+    rating: t.rating,
+  });
+  if (error) fail("submit testimonial", error);
+  return data;
 }
 
 /** Insert-only, like contact messages: the publishable key can record a view but never read views back. */

@@ -1,11 +1,13 @@
 import type { SiteContent } from "@nesturelabs/content";
 import { Counter } from "@/components/ui/Counter";
+import { liveStats } from "@/lib/liveStats";
 
-export function Results({ content }: { content: SiteContent }) {
+export async function Results({ content }: { content: SiteContent }) {
+  const stats = await liveStats(content.resultStats);
   return (
     <section id="results" className="border-y border-border bg-[#0E0E0F]/40 py-16">
       <div id="results-grid" className="mx-auto grid max-w-[1440px] grid-cols-2 gap-4 px-5 sm:px-10 lg:grid-cols-4 lg:px-20">
-        {content.resultStats.map((s) => (
+        {stats.map((s) => (
           <div
             key={s.label}
             data-mascot-card

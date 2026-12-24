@@ -5,9 +5,9 @@ import { saveTestimonial } from "@/lib/actions";
 import { ImageField } from "@/components/ImageField";
 import type { Testimonial } from "@nesturelabs/db";
 
-export function TestimonialForm({ testimonial }: { testimonial?: Testimonial }) {
+export function TestimonialForm({ testimonial }: { testimonial: Testimonial }) {
   return (
-    <form action={(fd) => saveTestimonial(testimonial?.id ?? null, fd)} className="flex max-w-xl flex-col gap-4">
+    <form action={(fd) => saveTestimonial(testimonial.id, fd)} className="flex max-w-xl flex-col gap-4">
       <div>
         <FieldLabel>Quote</FieldLabel>
         <Textarea name="quote" required rows={3} defaultValue={testimonial?.quote} />

@@ -51,17 +51,18 @@ export const defaultSiteContent: SiteContent = {
       icon: "marketing",
     },
   ],
+  // Counted live from the projects and posts on the site, so they grow as work is added.
   trustedStats: [
-    { label: "Projects Completed", value: "60+" },
-    { label: "Happy Clients", value: "45+" },
-    { label: "Success Rate", value: "98%" },
-    { label: "Years Experience", value: "6" },
+    { label: "Projects Shipped", value: "", auto: "projects", since: "" },
+    { label: "Client Projects", value: "", auto: "clientProjects", since: "" },
+    { label: "Own Products", value: "", auto: "products", since: "" },
+    { label: "Technologies", value: "", auto: "technologies", since: "" },
   ],
   resultStats: [
-    { label: "Projects Delivered", value: "60+" },
-    { label: "Happy Clients", value: "45+" },
-    { label: "Years Experience", value: "6" },
-    { label: "Countries Served", value: "9" },
+    { label: "Projects Delivered", value: "", auto: "projects", since: "" },
+    { label: "Apps & Products Built", value: "", auto: "products", since: "" },
+    { label: "Technologies", value: "", auto: "technologies", since: "" },
+    { label: "Articles Published", value: "", auto: "blogPosts", since: "" },
   ],
   services: [
     {
@@ -171,9 +172,17 @@ export const defaultSiteContent: SiteContent = {
     name: "Nesture Labs",
     tagline: "Web, mobile and AI solutions that scale with you. Built in Colombo, shipped worldwide.",
     email: "info@nesturelabs.com",
-    whatsapp: "+94 00 000 0000",
+    whatsapp: "+94 77 975 3202",
     location: "Colombo, Sri Lanka",
-    social: { linkedin: "#", x: "#", github: "#", instagram: "#" },
+    social: {
+      linkedin: "https://www.linkedin.com/company/nesturelabs",
+      x: "https://twitter.com/nesturelabs",
+      github: "https://github.com/nesturelabs",
+      instagram: "https://www.instagram.com/nesturelabs/",
+      facebook: "https://www.facebook.com/nesturelabs",
+      youtube: "https://www.youtube.com/channel/UCESFHoRBzWd_Hx3v26lC44g",
+      tiktok: "https://www.tiktok.com/@nesturelabs",
+    },
   },
   faq: [
     {
@@ -209,85 +218,294 @@ export const defaultSiteContent: SiteContent = {
   ],
 };
 
-/** Shown on the public site whenever the database has no projects yet (and
- * used to seed the database the first time), so Selected Work is never empty. */
+/** Shown on the public site whenever the database can't be read (and used to seed it), so Selected Work
+ * is never empty. Real work only: our own products, and client projects shown with the client's OK. */
 export const defaultProjects: ProjectRecord[] = [
   {
-    id: "orbit-logistics-platform",
-    title: "Orbit Logistics Platform",
-    sector: "Logistics",
-    category: "web",
-    summary: "Replaced spreadsheet dispatch with a real-time fleet dashboard.",
-    stack: ["Next.js", "PostgreSQL", "AWS"],
-    result: "42% faster dispatch",
+    id: "docscan",
+    title: "DocScan",
+    sector: "Productivity",
+    category: "mobile",
+    kind: "product",
+    summary: "A free, offline document scanner for Android — scan to PDF, copy text with on-device OCR, share anywhere.",
+    stack: ["Kotlin", "Jetpack Compose", "ML Kit", "Android"],
+    result: "100% offline · no account, no ads",
     imageUrl: null,
     liveUrl: null,
+    body: `## The problem
+
+Popular scanner apps want an account, show ads and upload your documents to their servers. For IDs, invoices and contracts, that is the wrong trade.
+
+## What we built
+
+DocScan scans, cleans up and stores documents entirely on the phone:
+
+- **Multi-page capture** with automatic edge detection, perspective correction and colour, grayscale or black-and-white filters.
+- **Import** photos (up to 30 at once) or existing PDFs, which become real, editable pages.
+- **On-device OCR** to search and copy the text in any scan.
+- **Merge** documents into one PDF, **print** to any printer, and send to WhatsApp in one tap.
+- **Cloud upload** to Google Drive, OneDrive, Dropbox and others through Android's own file picker — no cloud keys inside the app and no account of ours.
+
+## How it's built
+
+Kotlin and Jetpack Compose, with Google's ML Kit document scanner and text recognition. Scans, PDFs and recognised text live in app-private storage and never leave the device unless you share them. No server, no analytics, no subscription.`,
     order: 0,
     published: true,
   },
   {
-    id: "finch-banking-app",
-    title: "Finch Banking App",
-    sector: "Fintech",
+    id: "expense-tracker",
+    title: "Expense Tracker",
+    sector: "Personal finance",
     category: "mobile",
-    summary: "Cross-platform mobile banking app with biometric auth.",
-    stack: ["Flutter", "Node.js"],
-    result: "4.8★ store rating",
+    kind: "product",
+    summary: "A private, local-first money manager: transactions, budgets, recurring bills, loans and savings goals.",
+    stack: ["React Native", "Expo", "TypeScript", "SQLite"],
+    result: "Local-first · PIN & biometric lock",
     imageUrl: null,
     liveUrl: null,
+    body: `## The problem
+
+Most finance apps ask you to link a bank account or sign up before you can write down a single expense. Many people just want a fast, private ledger.
+
+## What we built
+
+Everything a household needs to see where the money goes:
+
+- **Transactions** with category, payment method, notes and a receipt photo.
+- **Monthly budgets** per category, with progress bars and over-budget warnings.
+- **Recurring bills** that create themselves on schedule, with due-date reminders.
+- **Loans and payables** that track money lent and owed, and record the payment when it's settled.
+- **Savings goals**, analytics with a six-month trend, and a shareable monthly report.
+- **Backup and restore** (JSON, plus CSV export), an optional PIN or biometric lock, and a home-screen widget.
+
+## How it's built
+
+React Native with Expo and TypeScript. Every record lives in a SQLite database on the device — no account, no server, no analytics.`,
     order: 1,
     published: true,
   },
   {
-    id: "clarity-support-agent",
-    title: "Clarity Support Agent",
-    sector: "SaaS",
-    category: "ai",
-    summary: "LLM agent that resolves 60% of tier-1 support tickets.",
-    stack: ["Python", "LangChain", "RAG"],
-    result: "60% ticket deflection",
+    id: "sonora",
+    title: "Sonora",
+    sector: "Music",
+    category: "mobile",
+    kind: "product",
+    summary: "A minimal, classic music player for the songs on your phone, with a built-in listening tracker.",
+    stack: ["Flutter", "Dart", "Riverpod", "just_audio"],
+    result: "Gapless playback · 5 design themes",
     imageUrl: null,
     liveUrl: null,
+    body: `## The idea
+
+Streaming apps have pushed the humble local music player aside. Sonora is for people with their own music library who want a clean, fast player — and to see what they actually listen to.
+
+## What it does
+
+- **Gapless playback** with shuffle, repeat, background play and lock-screen controls.
+- **A full library**: tracks, albums, artists, folders and playlists, with search across all of them.
+- **Smart playlists** that maintain themselves: Favourites, Recently added, Most played and Never played.
+- **Edit song info** inside the app without touching the files.
+- **Five design languages** to choose the look that suits you.
+
+## How it's built
+
+Flutter with Riverpod for state and just_audio for playback. Playlists and listening history are stored on the device.`,
     order: 2,
     published: true,
   },
   {
-    id: "meridian-cloud-migration",
-    title: "Meridian Cloud Migration",
-    sector: "Enterprise",
-    category: "cloud",
-    summary: "Moved a monolith to containers with a zero-downtime cutover.",
-    stack: ["Docker", "Kubernetes", "AWS"],
-    result: "99.98% uptime since",
+    id: "quiet",
+    title: "Quiet",
+    sector: "Digital wellbeing",
+    category: "mobile",
+    kind: "product",
+    summary: "A minimalist, text-only Android launcher that makes mindless phone use harder and purposeful use easier.",
+    stack: ["Kotlin", "Android"],
+    result: "Text-only home screen",
     imageUrl: null,
     liveUrl: null,
+    body: `## The idea
+
+Bright icons, badges and feeds pull you into your phone. Quiet replaces the home screen with something calmer.
+
+## What it does
+
+- **Plain text instead of icons**: a clock, the apps you choose, and nothing else.
+- **Intentional friction**: no widgets, no feeds and no notification badges to tempt you.
+- **Double-tap to lock**, and a full app list one gesture away when you genuinely need it.
+
+Set it as your home app in a few seconds, and switch back whenever you like.
+
+## How it's built
+
+A native Android launcher written in Kotlin, asking only for the permissions a launcher needs.`,
     order: 3,
     published: true,
   },
   {
-    id: "lumen-retail-storefront",
-    title: "Lumen Retail Storefront",
-    sector: "E-commerce",
-    category: "web",
-    summary: "Headless storefront rebuild that cut checkout drop-off in half.",
-    stack: ["Next.js", "Shopify", "Cloudflare"],
-    result: "2.1x conversion rate",
+    id: "obsidia",
+    title: "Obsidia",
+    sector: "Personalisation",
+    category: "mobile",
+    kind: "product",
+    summary: "A dark, minimal dashboard, launcher and widget set for Android — near-black cards with one accent colour.",
+    stack: ["Kotlin", "Jetpack Compose", "Glance", "Hilt"],
+    result: "27 widgets · 18 themes",
     imageUrl: null,
     liveUrl: null,
+    body: `## The idea
+
+A home screen that looks considered: near-black neumorphic cards, one accent colour per theme, a soft glow and thin outline icons.
+
+## What it does
+
+- **A scrolling dashboard** with clock, date strip, weather, battery and storage, a music player, quick toggles and shortcuts.
+- **27 home-screen widgets**: clocks of every style, weather, photo, countdown and more.
+- **A launcher** with a dock, a searchable app drawer and folders.
+- **18 built-in themes and six styles** (neumorphism, glassmorphism, claymorphism and more), plus your own accent colour, corners and glow — shared by the app and every widget.
+
+## How it's built
+
+Kotlin with Jetpack Compose for the app and Glance for the widgets. Weather comes from Open-Meteo with no API key; every permission is optional and turns on just one feature.`,
     order: 4,
     published: true,
   },
   {
-    id: "pathfinder-field-app",
-    title: "Pathfinder Field App",
-    sector: "Field Services",
-    category: "mobile",
-    summary: "Offline-first job scheduling app for crews working without signal.",
-    stack: ["React Native", "Firebase"],
-    result: "30% fewer missed visits",
+    id: "whiteshot",
+    title: "WhiteShot",
+    sector: "E-commerce tools",
+    category: "ai",
+    kind: "product",
+    summary: "A camera app that photographs a product and returns it on a pure white background, processed on the phone.",
+    stack: ["Kotlin", "CameraX", "ML Kit", "Jetpack Compose"],
+    result: "Pure white backgrounds, on-device",
     imageUrl: null,
     liveUrl: null,
+    body: `## The problem
+
+Online shops and marketplaces want product photos on a clean white background. Getting that usually means a studio, or editing every photo by hand.
+
+## What we built
+
+WhiteShot does one job: take the photo, and get back the subject on pure white (#FFFFFF).
+
+- **Point and shoot** with a guided viewfinder.
+- **Compare, retake or save** straight to the gallery.
+
+## How it's built
+
+Kotlin with CameraX and Jetpack Compose. ML Kit's subject segmentation finds the subject on the device, then an eight-step pipeline cleans up the edges — despeckling, feathering and removing colour spill — before placing it on white. Nothing is uploaded.`,
     order: 5,
+    published: true,
+  },
+  {
+    id: "tuition-manager",
+    title: "Tuition Manager",
+    sector: "Education",
+    category: "mobile",
+    kind: "product",
+    summary: "Attendance, monthly fees and outstanding payments for tuition classes — in Sinhala, fully offline.",
+    stack: ["React Native", "Expo", "SQLite"],
+    result: "Offline · Sinhala interface",
+    imageUrl: null,
+    liveUrl: null,
+    body: `## The problem
+
+Tuition teachers in Sri Lanka track attendance and fees in notebooks. Working out who still owes money, month after month, is slow and easy to get wrong.
+
+## What we built
+
+An app in Sinhala that keeps classes, students and payments in one place:
+
+- **Attendance** for each class day, with "everyone present" in one tap.
+- **Monthly fees** with full or partial payments, per-student concessions, and a running total of what is outstanding.
+- **WhatsApp reminders** to parents for unpaid fees.
+- **Backup and restore** to keep the data safe.
+
+Billing follows the rules teachers actually use — a student is charged from the month they join, and leaving a class doesn't wipe what they still owe.
+
+## How it's built
+
+React Native with Expo and SQLite. No server, no account and no internet needed, so it costs nothing to run.`,
+    order: 6,
+    published: true,
+  },
+  {
+    id: "charmthiekshana-com",
+    title: "charmthiekshana.com",
+    sector: "Personal brand",
+    category: "web",
+    kind: "client",
+    summary: "A fast portfolio site with its own content management system for a freelance web and mobile developer.",
+    stack: ["Next.js", "TypeScript", "MongoDB", "Vercel"],
+    result: "Live site + admin CMS",
+    imageUrl: null,
+    liveUrl: "https://charmthiekshana.com",
+    body: `## The brief
+
+A freelance developer in Colombo needed a portfolio that wins work from search and can be updated without touching code.
+
+## What we built
+
+- **A server-rendered marketing site** built for search, with page metadata, structured data and fast load times.
+- **A password-protected admin** for projects, services and content, so updates never need a developer.
+- **Built-in analytics** to see which pages bring enquiries.
+
+## How it's built
+
+Next.js 15 in a Turborepo monorepo, with MongoDB Atlas for content and Vercel for hosting.`,
+    order: 7,
+    published: true,
+  },
+  {
+    id: "verdania",
+    title: "Verdania",
+    sector: "E-commerce",
+    category: "web",
+    kind: "client",
+    summary: "An online storefront for a premium anthurium and indoor-plant nursery, with cash-on-delivery ordering.",
+    stack: ["React", "TypeScript", "Tailwind CSS", "Vite"],
+    result: "Plant shop with cash on delivery",
+    imageUrl: null,
+    liveUrl: null,
+    body: `## The brief
+
+A Sri Lankan nursery specialising in anthuriums and indoor plants wanted to sell online to customers around Colombo.
+
+## What we built
+
+- **A plant catalogue** that shows off each variety with large, bright photography.
+- **Simple ordering** with cash on delivery, which local customers prefer.
+- **A care guide** that helps buyers keep their plants healthy — and brings in search traffic.
+- **Search-friendly pages** with structured data for the business and its products.
+
+## How it's built
+
+React and TypeScript with Tailwind CSS, built with Vite.`,
+    order: 8,
+    published: true,
+  },
+  {
+    id: "fbvdown",
+    title: "FBVDown",
+    sector: "Online tools",
+    category: "web",
+    kind: "client",
+    summary: "A fast web tool for saving public Facebook videos in HD or SD — no login and no software to install.",
+    stack: ["Web", "SEO"],
+    result: "HD & SD downloads, no login",
+    imageUrl: null,
+    liveUrl: "https://fbvdown.com",
+    body: `## The brief
+
+A simple, fast utility site that works on any device and ranks for its search terms.
+
+## What we built
+
+- **Paste a link, pick a quality** — HD or SD — and download. No sign-up and nothing to install.
+- **Works everywhere**, from phones to desktops.
+- **Built for search**, with clear pages and metadata.`,
+    order: 9,
     published: true,
   },
 ];

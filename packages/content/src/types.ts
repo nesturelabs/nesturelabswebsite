@@ -15,9 +15,24 @@ export const pillarSchema = z.object({
   icon: z.string(),
 });
 
+/** Where a stat's number can come from instead of being typed: counted live from the data on the site. */
+export const STAT_SOURCES = {
+  none: "Off — show the value as typed",
+  projects: "Published projects",
+  clientProjects: "Client projects",
+  products: "Our own products",
+  technologies: "Technologies used (across projects)",
+  blogPosts: "Published blog posts",
+  years: "Years since (set the year below)",
+} as const;
+
+export type StatSource = keyof typeof STAT_SOURCES;
+
 export const statSchema = z.object({
   label: z.string(),
   value: z.string(),
+  auto: z.enum(Object.keys(STAT_SOURCES) as [StatSource, ...StatSource[]]).default("none"),
+  since: z.string().default(""),
 });
 
 export const serviceSchema = z.object({
@@ -247,6 +262,9 @@ export const companySchema = z.object({
     x: z.string().default("#"),
     github: z.string().default("#"),
     instagram: z.string().default("#"),
+    facebook: z.string().default("#"),
+    youtube: z.string().default("#"),
+    tiktok: z.string().default("#"),
   }),
 });
 
@@ -352,6 +370,8 @@ export type ProjectRecord = {
   liveUrl?: string | null;
   /** Markdown case study for /portfolio/[slug]; without one the page shows the summary alone. */
   body?: string;
+  /** Client work, or one of our own products. */
+  kind?: "client" | "product";
   order: number;
   published: boolean;
 };
