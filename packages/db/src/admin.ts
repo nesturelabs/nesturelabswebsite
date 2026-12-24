@@ -298,3 +298,35 @@ export async function restoreRecords(backup: {
     if (error) fail("restore blog posts", error);
   }
 }
+
+// --- Admin users -----------------------------------------------------------
+
+export interface AdminListing {
+  id: string;
+  email: string;
+  name: string;
+  createdAt: Date;
+}
+
+/** Every admin login, without password hashes. */
+export async function listAdminUsers(): Promise<AdminListing[]> {
+  const { data, error } = await getAdminClient().from("admin_users").select("id, email, name, created_at").order("created_at");
+  if (error) fail("admin users", error);
+  return data.map((r) => ({ id: r.id, email: r.email, name: r.name, createdAt: new Date(r.created_at) }));
+}
+
+/** Insert, not upsert: adding an email that already exists must fail, not silently reset that admin's password. */
+export async function createAdminUser(input: { email: string; name: string; passwordHash: string }): Promise<void> {
+  const { error } = await getAdminClient()
+    .from("admin_users")
+    .insert({ email: input.email.trim().toLowerCase(), name: input.name, password_hash: input.passwordHash });
+  if (error) {
+    if (error.code === "23505") throw new Error("There's already an admin with that email.");
+    fail("create admin user", error);
+  }
+}
+
+export async function deleteAdminUser(id: string): Promise<void> {
+  const { error } = await getAdminClient().from("admin_users").delete().eq("id", id);
+  if (error) fail("delete admin user", error);
+}

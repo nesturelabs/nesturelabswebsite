@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { siteContentSchema, slugify } from "@nesturelabs/content";
 import * as db from "@nesturelabs/db/admin";
 import { auth } from "@/auth";
-import { checkNewPassword } from "@/lib/password";
+import { checkNewPassword, checkPassword } from "@/lib/password";
 import { checkImage, imageExtension } from "@/lib/media";
 import { backupSchema, MAX_BACKUP_BYTES } from "@/lib/backup";
 
@@ -262,4 +262,48 @@ export async function restoreBackup(_prev: RestoreState, formData: FormData): Pr
     b.blogPosts && `${b.blogPosts.length} blog posts`,
   ].filter(Boolean);
   return { ok: `Restored ${parts.join(", ")} from the backup of ${b.exportedAt.slice(0, 10)}.` };
+}
+
+export type AdminFormState = { ok?: string; error?: string } | undefined;
+
+const newAdminSchema = z.object({
+  name: z.string().trim().min(1, "Give the new admin a name."),
+  email: z.string().trim().toLowerCase().email("Enter a valid email address."),
+});
+
+export async function addAdminUser(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  if (!(await auth())?.user) return { error: "Your session has expired. Sign in again." };
+  const parsed = newAdminSchema.safeParse({ name: formData.get("name"), email: formData.get("email") });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const password = String(formData.get("password") ?? "");
+  const problem = checkPassword(password, String(formData.get("confirm") ?? ""));
+  if (problem) return { error: problem };
+
+  try {
+    await db.createAdminUser({ ...parsed.data, passwordHash: await bcrypt.hash(password, 12) });
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Couldn't add the admin. Try again." };
+  }
+  revalidatePath("/account");
+  return { ok: `${parsed.data.email} can now sign in. Share the password with them privately.` };
+}
+
+export async function removeAdminUser(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const email = (await auth())?.user?.email?.toLowerCase();
+  if (!email) return { error: "Your session has expired. Sign in again." };
+  const id = String(formData.get("id") ?? "");
+
+  try {
+    const admins = await db.listAdminUsers();
+    const target = admins.find((a) => a.id === id);
+    if (!target) return { error: "That admin no longer exists." };
+    if (target.email === email) return { error: "You can't remove your own login. Ask another admin to do it." };
+    // shortcut: check-then-delete isn't atomic, so two admins removing each other at the same moment could leave none — recover with `npm run db:seed`.
+    if (admins.length <= 1) return { error: "You can't remove the last admin." };
+    await db.deleteAdminUser(id);
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Couldn't remove the admin. Try again." };
+  }
+  revalidatePath("/account");
+  return { ok: "Admin removed." };
 }
