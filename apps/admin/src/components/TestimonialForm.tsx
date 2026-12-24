@@ -2,6 +2,7 @@
 
 import { Button, Input, Textarea, FieldLabel } from "@nesturelabs/ui";
 import { saveTestimonial } from "@/lib/actions";
+import { ImageField } from "@/components/ImageField";
 import type { Testimonial } from "@nesturelabs/db";
 
 export function TestimonialForm({ testimonial }: { testimonial?: Testimonial }) {
@@ -29,10 +30,7 @@ export function TestimonialForm({ testimonial }: { testimonial?: Testimonial }) 
           <Input name="company" required defaultValue={testimonial?.company} />
         </div>
       </div>
-      <div>
-        <FieldLabel>Avatar URL</FieldLabel>
-        <Input name="avatarUrl" defaultValue={testimonial?.avatarUrl ?? ""} />
-      </div>
+      <ImageField name="avatarUrl" label="Avatar" defaultValue={testimonial?.avatarUrl} />
       <div>
         <FieldLabel>Display order</FieldLabel>
         <Input name="order" type="number" defaultValue={testimonial?.order ?? 0} />

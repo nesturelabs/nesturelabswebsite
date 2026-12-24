@@ -4,10 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
+import { randomUUID } from "node:crypto";
 import { siteContentSchema, slugify } from "@nesturelabs/content";
 import * as db from "@nesturelabs/db/admin";
 import { auth } from "@/auth";
 import { checkNewPassword } from "@/lib/password";
+import { checkImage, imageExtension } from "@/lib/media";
 
 async function requireAuth() {
   const session = await auth();
@@ -197,4 +199,25 @@ export async function deleteBlogPost(id: string) {
   await requireAuth();
   await db.deleteBlogPost(id);
   revalidatePath("/blog");
+}
+
+export type UploadResult = { url: string } | { error: string };
+
+export async function uploadImage(formData: FormData): Promise<UploadResult> {
+  if (!(await auth())?.user) return { error: "Your session has expired. Sign in again." };
+
+  const file = formData.get("file");
+  if (!(file instanceof File)) return { error: "Choose an image to upload." };
+  const problem = checkImage(file);
+  if (problem) return { error: problem };
+  const ext = imageExtension(file.type);
+
+  // The stored name is ours, never the uploader's: no path tricks, no collisions, no leaked filenames.
+  const now = new Date();
+  const path = `${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${randomUUID()}.${ext}`;
+  try {
+    return { url: await db.uploadMedia(path, await file.arrayBuffer(), file.type) };
+  } catch {
+    return { error: "Couldn't upload the image right now. Try again in a moment." };
+  }
 }

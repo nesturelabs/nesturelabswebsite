@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Button, Input, Textarea, FieldLabel } from "@nesturelabs/ui";
 import { saveBlogPost } from "@/lib/actions";
+import { ImageField } from "@/components/ImageField";
 import type { BlogPost } from "@nesturelabs/db";
 
 const selectClass =
@@ -50,10 +51,7 @@ export function BlogPostForm({ post, defaultDate }: { post?: BlogPost; defaultDa
         </p>
       </div>
       <div className="grid grid-cols-2 gap-4">
-        <div>
-          <FieldLabel>Cover image URL</FieldLabel>
-          <Input name="coverImageUrl" defaultValue={value("coverImageUrl", post?.coverImageUrl ?? "")} placeholder="https://..." />
-        </div>
+        <ImageField name="coverImageUrl" label="Cover image" defaultValue={value("coverImageUrl", post?.coverImageUrl)} />
         <div>
           <FieldLabel>Publish date</FieldLabel>
           <Input name="publishedOn" type="date" required defaultValue={value("publishedOn", post?.publishedOn ?? defaultDate)} />

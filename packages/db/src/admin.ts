@@ -245,3 +245,13 @@ export async function upsertAdminUser(input: { email: string; name: string; pass
     );
   if (error) fail("upsert admin user", error);
 }
+
+// --- Media ---------------------------------------------------------------
+
+/** Stores an image in the public `media` bucket and returns its public URL. The caller picks the path and vets the file. */
+export async function uploadMedia(path: string, bytes: ArrayBuffer, contentType: string): Promise<string> {
+  const bucket = getAdminClient().storage.from("media");
+  const { error } = await bucket.upload(path, bytes, { contentType, upsert: false });
+  if (error) fail("upload media", error);
+  return bucket.getPublicUrl(path).data.publicUrl;
+}

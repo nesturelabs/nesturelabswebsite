@@ -2,6 +2,7 @@
 
 import { Button, Input, Textarea, FieldLabel } from "@nesturelabs/ui";
 import { saveProject } from "@/lib/actions";
+import { ImageField } from "@/components/ImageField";
 import type { Project } from "@nesturelabs/db";
 
 export function ProjectForm({ project }: { project?: Project }) {
@@ -48,10 +49,7 @@ export function ProjectForm({ project }: { project?: Project }) {
           <Input name="order" type="number" defaultValue={project?.order ?? 0} />
         </div>
       </div>
-      <div>
-        <FieldLabel>Image URL</FieldLabel>
-        <Input name="imageUrl" defaultValue={project?.imageUrl ?? ""} placeholder="https://..." />
-      </div>
+      <ImageField name="imageUrl" label="Image" defaultValue={project?.imageUrl} />
       <div>
         <FieldLabel>Live URL</FieldLabel>
         <Input name="liveUrl" defaultValue={project?.liveUrl ?? ""} placeholder="https://..." />
