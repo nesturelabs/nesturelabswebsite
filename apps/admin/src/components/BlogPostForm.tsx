@@ -21,7 +21,7 @@ export function BlogPostForm({ post, defaultDate }: { post?: BlogPost; defaultDa
         <FieldLabel>Title</FieldLabel>
         <Input name="title" required defaultValue={value("title", post?.title)} />
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <FieldLabel>Slug</FieldLabel>
           <Input name="slug" defaultValue={value("slug", post?.slug)} placeholder="Leave blank to build it from the title" />
@@ -50,7 +50,7 @@ export function BlogPostForm({ post, defaultDate }: { post?: BlogPost; defaultDa
           <code> **bold**</code>, <code>[text](https://link)</code>. Read time is worked out from this.
         </p>
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <ImageField name="coverImageUrl" label="Cover image" defaultValue={value("coverImageUrl", post?.coverImageUrl)} />
         <div>
           <FieldLabel>Publish date</FieldLabel>

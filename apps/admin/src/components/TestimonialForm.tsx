@@ -12,7 +12,7 @@ export function TestimonialForm({ testimonial }: { testimonial?: Testimonial }) 
         <FieldLabel>Quote</FieldLabel>
         <Textarea name="quote" required rows={3} defaultValue={testimonial?.quote} />
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <FieldLabel>Client name</FieldLabel>
           <Input name="clientName" required defaultValue={testimonial?.clientName} />

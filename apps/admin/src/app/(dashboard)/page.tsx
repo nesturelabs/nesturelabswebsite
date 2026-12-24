@@ -23,7 +23,7 @@ export default async function DashboardHome() {
     <div>
       <h1 className="mb-1 text-2xl font-semibold">Overview</h1>
       <p className="mb-8 text-sm text-muted">Everything editable here publishes straight to the live site.</p>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {tiles.map((t) => (
           <Link key={t.href} href={t.href}>
             <Card className="transition-colors hover:border-accent">

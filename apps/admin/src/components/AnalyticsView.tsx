@@ -51,7 +51,7 @@ export function AnalyticsView({ stats, days }: { stats: PageViewStats; days: num
         </nav>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Stat label="Visits" value={stats.visits.toLocaleString()} />
         <Stat label="Page views" value={stats.views.toLocaleString()} />
         <Stat label="Pages per visit" value={stats.visits ? (stats.views / stats.visits).toFixed(1) : "—"} />
@@ -85,7 +85,7 @@ export function AnalyticsView({ stats, days }: { stats: PageViewStats; days: num
             </div>
           </Card>
 
-          <div className="mt-4 grid grid-cols-2 gap-4">
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             <Breakdown title="Top pages" unit="views" rows={stats.pages} />
             <Breakdown title="Where visits come from" unit="visits" rows={stats.referrers} />
             <Breakdown

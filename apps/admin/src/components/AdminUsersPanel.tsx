@@ -45,7 +45,7 @@ export function AdminUsersPanel({ admins, currentEmail }: { admins: AdminListing
 
       <h3 className="mb-3 mt-4 text-xs font-medium uppercase tracking-wider text-[#A1A1AA]">Add an admin</h3>
       <form action={addAction} className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <FieldLabel>Name</FieldLabel>
             <Input name="name" required autoComplete="off" />

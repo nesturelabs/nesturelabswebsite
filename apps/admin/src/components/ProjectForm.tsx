@@ -12,7 +12,7 @@ export function ProjectForm({ project }: { project?: Project }) {
         <FieldLabel>Title</FieldLabel>
         <Input name="title" required defaultValue={project?.title} />
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <FieldLabel>Sector</FieldLabel>
           <Input name="sector" required defaultValue={project?.sector} placeholder="Logistics" />
@@ -39,7 +39,7 @@ export function ProjectForm({ project }: { project?: Project }) {
         <FieldLabel>Stack (comma separated)</FieldLabel>
         <Input name="stack" defaultValue={project?.stack?.join(", ")} placeholder="Next.js, PostgreSQL, AWS" />
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <FieldLabel>Result highlight</FieldLabel>
           <Input name="result" defaultValue={project?.result ?? ""} placeholder="42% faster dispatch" />

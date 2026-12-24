@@ -47,7 +47,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
               </Link>
             ))}
           </nav>
-          <form className="w-72" role="search">
+          <form className="w-full sm:w-72" role="search">
             {archived && <input type="hidden" name="view" value="archived" />}
             <Input name="q" defaultValue={q} placeholder="Search name, email or message" aria-label="Search messages" />
           </form>
