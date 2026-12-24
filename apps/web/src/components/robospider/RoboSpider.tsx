@@ -2,18 +2,18 @@
 
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createRig, type RigSnapshot } from "@/components/mascot/engine/rig";
 import { mkPath, type MascotPath } from "@/components/mascot/engine/path";
 import { prefersReducedMotion } from "@/components/mascot/engine/reducedMotion";
 import { RigGlowFilterDefs, RigSvg } from "@/components/mascot/svg/RigSvg";
 import { RobotEye } from "./RobotEye";
 import { clampToView, edgeTarget, followTarget, isDrag, panelPosition, type Box, type Pt } from "./motion";
+import { modeAfterClose, modeOnOpen, type Mode } from "./modes";
 
 // Loaded on first open, like ChatWidget does, so pages where nobody chats don't pay for it.
 const ChatPanel = dynamic(() => import("@/components/chat/ChatPanel").then((m) => m.ChatPanel), { ssr: false });
 
-type Mode = "nest" | "roam" | "rest" | "follow" | "drag" | "chat";
 
 const ROAM_SPEED = 90; // px/s
 const FOLLOW_SPEED = 160;
@@ -70,6 +70,8 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
   const panelWrap = useRef<HTMLDivElement>(null);
   const followingRef = useRef(false);
   followingRef.current = following;
+  const chatOpenRef = useRef(false);
+  chatOpenRef.current = chatOpen;
 
   /** Walk from where it stands to `to`, starting a short lead-in behind it along its current heading. */
   const walkTo = useCallback((to: Pt) => {
@@ -100,7 +102,7 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
     const io = new IntersectionObserver(([entry]) => {
       footerOnScreen.current = entry.isIntersecting;
       const m = modeRef.current;
-      if (entry.isIntersecting && m === "nest") {
+      if (entry.isIntersecting && m === "nest" && !chatOpenRef.current) {
         pos.current = nestPoint();
         setMode("roam");
       } else if (!entry.isIntersecting && m !== "nest" && m !== "chat" && m !== "drag") {
@@ -262,11 +264,11 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
     setChatMounted(true);
     setChatOpen(true);
     path.current = null;
-    setMode("chat");
+    setMode(modeOnOpen(modeRef.current));
   }
   function closeChat() {
     setChatOpen(false);
-    setMode(onHome && !footerOnScreen.current ? "nest" : followingRef.current ? "follow" : "roam");
+    setMode(modeAfterClose({ onHome, footerOnScreen: footerOnScreen.current, following: followingRef.current }));
   }
   function toggleChat() {
     if (chatOpen) closeChat();
@@ -307,6 +309,16 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
       }
     }
   }
+
+  // The spider re-renders every frame; the chat panel (with its markdown) must not. A stable onClose plus a
+  // memoised element lets React skip it entirely unless the chat opens or closes.
+  const closeRef = useRef(closeChat);
+  closeRef.current = closeChat;
+  const stableClose = useCallback(() => closeRef.current(), []);
+  const panelEl = useMemo(
+    () => <ChatPanel companyName={companyName} hidden={!chatOpen} onClose={stableClose} />,
+    [companyName, chatOpen, stableClose],
+  );
 
   if (!ready) return null;
 
@@ -397,7 +409,7 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
               {following ? "🕷 STAY HERE" : "🕷 FOLLOW ME"}
             </button>
           )}
-          <ChatPanel companyName={companyName} hidden={!chatOpen} onClose={closeChat} />
+          {panelEl}
         </div>
       )}
     </>
