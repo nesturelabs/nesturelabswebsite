@@ -33,6 +33,12 @@ export type Database = {
         };
         Relationships: [];
       };
+      site_settings_history: {
+        Row: { id: number; content: Json; replaced_by: string | null; replaced_at: string };
+        Insert: { id?: never; content: Json; replaced_by?: string | null; replaced_at?: string };
+        Update: { id?: never; content?: Json; replaced_by?: string | null; replaced_at?: string };
+        Relationships: [];
+      };
       page_views: {
         Row: {
           id: number;

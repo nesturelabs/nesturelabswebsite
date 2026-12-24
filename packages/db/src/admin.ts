@@ -356,3 +356,49 @@ export async function deleteAdminUser(id: string): Promise<void> {
   const { error } = await getAdminClient().from("admin_users").delete().eq("id", id);
   if (error) fail("delete admin user", error);
 }
+
+// --- Site content history --------------------------------------------------
+
+const HISTORY_KEEP = 20;
+
+export interface SiteContentVersion {
+  id: number;
+  replacedBy: string | null;
+  replacedAt: Date;
+}
+
+/** Records a version that's about to be replaced, then trims to the newest HISTORY_KEEP. */
+export async function archiveSiteSettings(content: unknown, replacedBy: string | null): Promise<void> {
+  const db = getAdminClient();
+  const { error } = await db.from("site_settings_history").insert({ content: content as Json, replaced_by: replacedBy });
+  if (error) fail("archive site settings", error);
+
+  const { data: old, error: listError } = await db
+    .from("site_settings_history")
+    .select("id")
+    .order("replaced_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(HISTORY_KEEP, HISTORY_KEEP + 999);
+  if (listError) fail("site settings history", listError);
+  if (old.length) {
+    const { error: pruneError } = await db.from("site_settings_history").delete().in("id", old.map((r) => r.id));
+    if (pruneError) fail("prune site settings history", pruneError);
+  }
+}
+
+/** Newest first, without the content itself (that's fetched only when restoring). */
+export async function listSiteSettingsHistory(): Promise<SiteContentVersion[]> {
+  const { data, error } = await getAdminClient()
+    .from("site_settings_history")
+    .select("id, replaced_by, replaced_at")
+    .order("replaced_at", { ascending: false })
+    .order("id", { ascending: false });
+  if (error) fail("site settings history", error);
+  return data.map((r) => ({ id: r.id, replacedBy: r.replaced_by, replacedAt: new Date(r.replaced_at) }));
+}
+
+export async function getSiteSettingsVersion(id: number): Promise<unknown | null> {
+  const { data, error } = await getAdminClient().from("site_settings_history").select("content").eq("id", id).maybeSingle();
+  if (error) fail("site settings version", error);
+  return data?.content ?? null;
+}

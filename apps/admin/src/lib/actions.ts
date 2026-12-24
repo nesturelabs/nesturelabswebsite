@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
-import { siteContentSchema, slugify } from "@nesturelabs/content";
+import { siteContentSchema, slugify, type SiteContent } from "@nesturelabs/content";
 import * as db from "@nesturelabs/db/admin";
 import { auth } from "@/auth";
 import { checkNewPassword, checkPassword } from "@/lib/password";
@@ -114,8 +114,23 @@ export async function deleteMessage(id: string) {
   revalidatePath("/messages");
 }
 
+/** Every write to site content goes through here, so each one leaves the version it replaced in history. */
+async function saveSiteContent(content: SiteContent, replacedBy: string | null) {
+  const current = await db.getSiteSettings();
+  if (current && JSON.stringify(current) !== JSON.stringify(content)) {
+    try {
+      await db.archiveSiteSettings(current, replacedBy);
+    } catch (err) {
+      // Before the history migration runs there's nowhere to keep it; saving must still work.
+      if (!/schema cache|does not exist/i.test((err as Error).message)) throw err;
+    }
+  }
+  await db.saveSiteSettings(content);
+}
+
 export async function updateSiteSettings(formData: FormData) {
-  await requireAuth();
+  const session = await auth();
+  if (!session?.user) throw new Error("Unauthorized");
   const raw = formData.get("content");
   if (typeof raw !== "string") throw new Error("Missing content payload");
 
@@ -126,7 +141,7 @@ export async function updateSiteSettings(formData: FormData) {
     const issue = parsed.error.issues[0];
     throw new Error(`Site content is invalid at "${issue.path.join(".")}": ${issue.message}`);
   }
-  await db.saveSiteSettings(parsed.data);
+  await saveSiteContent(parsed.data, session.user.email ?? null);
   revalidatePath("/settings");
 }
 
@@ -227,7 +242,8 @@ export type RestoreState = { ok?: string; error?: string } | undefined;
 
 /** Restores a backup from /backup/download. Upserts by id (see restoreRecords): nothing created since the backup is removed. */
 export async function restoreBackup(_prev: RestoreState, formData: FormData): Promise<RestoreState> {
-  if (!(await auth())?.user) return { error: "Your session has expired. Sign in again." };
+  const session = await auth();
+  if (!session?.user) return { error: "Your session has expired. Sign in again." };
   if (formData.get("confirm") !== "on") return { error: "Tick the box to confirm you want to restore." };
 
   const file = formData.get("file");
@@ -248,7 +264,7 @@ export async function restoreBackup(_prev: RestoreState, formData: FormData): Pr
 
   const b = parsed.data;
   try {
-    if (b.siteContent) await db.saveSiteSettings(b.siteContent);
+    if (b.siteContent) await saveSiteContent(b.siteContent, session.user.email ?? null);
     await db.restoreRecords({ projects: b.projects, testimonials: b.testimonials, faqs: b.faqs, blogPosts: b.blogPosts });
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Restore failed part-way. Nothing was deleted; try again." };
@@ -318,4 +334,18 @@ export async function archiveMessage(id: string, archived: boolean) {
   await requireAuth();
   await db.setMessageArchived(id, archived);
   revalidatePath("/", "layout");
+}
+
+/** Puts an earlier version back. It goes through saveSiteContent, so the version it replaces is kept and this can be undone too. */
+export async function restoreSiteVersion(id: number) {
+  const session = await auth();
+  if (!session?.user) throw new Error("Unauthorized");
+  const content = await db.getSiteSettingsVersion(id);
+  if (!content) throw new Error("That version no longer exists.");
+  // Old versions are re-validated: an older shape gains the new fields' defaults, anything unrenderable is refused.
+  const parsed = siteContentSchema.safeParse(content);
+  if (!parsed.success) throw new Error("That version can't be restored: it doesn't match the current content format.");
+  await saveSiteContent(parsed.data, session.user.email ?? null);
+  revalidatePath("/", "layout");
+  redirect(`/settings?restored=${id}`);
 }
