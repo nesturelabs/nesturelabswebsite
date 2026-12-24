@@ -6,6 +6,7 @@ import type { Json } from "./database.types";
 import {
   blogPostRow,
   faqRow,
+  searchFilter,
   projectRow,
   testimonialRow,
   toAdminUser,
@@ -208,13 +209,38 @@ export const countFaqs = () => count("faq_items");
 
 // --- Contact messages ----------------------------------------------------
 
-export async function listContactSubmissions(): Promise<ContactSubmission[]> {
-  const { data, error } = await getAdminClient()
-    .from("contact_submissions")
-    .select("*")
-    .order("created_at", { ascending: false });
+/** All messages, newest first. With a filter, only the inbox or the archive, optionally searched. */
+export async function listContactSubmissions(filter?: { archived: boolean; q?: string }): Promise<ContactSubmission[]> {
+  let query = getAdminClient().from("contact_submissions").select("*");
+  if (filter) {
+    query = filter.archived ? query.not("archived_at", "is", null) : query.is("archived_at", null);
+    const search = filter.q ? searchFilter(filter.q, ["name", "email", "message"]) : null;
+    if (search) query = query.or(search);
+  }
+  const { data, error } = await query.order("created_at", { ascending: false });
   if (error) fail("contact submissions", error);
   return data.map(toContactSubmission);
+}
+
+export async function setMessageRead(id: string, read: boolean): Promise<void> {
+  const { error } = await getAdminClient().from("contact_submissions").update({ read_at: read ? new Date().toISOString() : null }).eq("id", id);
+  if (error) fail("mark message read", error);
+}
+
+export async function setMessageArchived(id: string, archived: boolean): Promise<void> {
+  const { error } = await getAdminClient().from("contact_submissions").update({ archived_at: archived ? new Date().toISOString() : null }).eq("id", id);
+  if (error) fail("archive message", error);
+}
+
+/** Unread messages still in the inbox, for the sidebar badge. */
+export async function countUnreadMessages(): Promise<number> {
+  const { count, error } = await getAdminClient()
+    .from("contact_submissions")
+    .select("*", { count: "exact", head: true })
+    .is("read_at", null)
+    .is("archived_at", null);
+  if (error) fail("unread messages", error);
+  return count ?? 0;
 }
 
 export async function deleteContactSubmission(id: string): Promise<void> {

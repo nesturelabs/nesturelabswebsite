@@ -111,6 +111,8 @@ export interface ContactSubmission {
   message: string;
   source: string;
   createdAt: Date;
+  readAt: Date | null;
+  archivedAt: Date | null;
 }
 
 export interface ContactInput {
@@ -249,6 +251,9 @@ export function toContactSubmission(r: Row<"contact_submissions">): ContactSubmi
     message: r.message,
     source: r.source,
     createdAt: new Date(r.created_at),
+    // undefined until the inbox migration has run, so treat a missing column as "not set".
+    readAt: r.read_at ? new Date(r.read_at) : null,
+    archivedAt: r.archived_at ? new Date(r.archived_at) : null,
   };
 }
 
@@ -288,4 +293,16 @@ export interface PageViewStats {
   referrers: CountRow[];
   countries: CountRow[];
   devices: CountRow[];
+}
+
+/**
+ * A PostgREST `or` filter matching `q` in any of `columns`, or null if nothing
+ * searchable is left. The search box is free text: commas, parentheses, quotes
+ * and backslashes are filter syntax there, and % and * are wildcards, so they're
+ * dropped rather than letting typed text reshape the query.
+ */
+export function searchFilter(q: string, columns: string[]): string | null {
+  const term = q.replace(/[,()"'\\%*]/g, " ").trim().slice(0, 100);
+  if (!term) return null;
+  return columns.map((c) => `${c}.ilike.%${term}%`).join(",");
 }

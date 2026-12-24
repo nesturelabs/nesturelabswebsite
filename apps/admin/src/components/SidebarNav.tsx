@@ -16,7 +16,7 @@ const LINKS = [
   { href: "/account", label: "Account" },
 ];
 
-export function SidebarNav() {
+export function SidebarNav({ unread }: { unread: number }) {
   const pathname = usePathname();
 
   return (
@@ -34,6 +34,11 @@ export function SidebarNav() {
             }`}
           >
             {l.label}
+            {l.href === "/messages" && unread > 0 && (
+              <span className="ml-2 rounded-full bg-[#E50914] px-1.5 py-0.5 text-[10px] font-semibold text-white" aria-label={`${unread} unread`}>
+                {unread}
+              </span>
+            )}
           </Link>
         );
       })}

@@ -71,6 +71,8 @@ export type Database = {
           message: string;
           source: string;
           created_at: string;
+          read_at: string | null;
+          archived_at: string | null;
         };
         Insert: {
           id?: string;
@@ -79,6 +81,8 @@ export type Database = {
           message: string;
           source?: string;
           created_at?: string;
+          read_at?: string | null;
+          archived_at?: string | null;
         };
         Update: {
           id?: string;
@@ -87,6 +91,8 @@ export type Database = {
           message?: string;
           source?: string;
           created_at?: string;
+          read_at?: string | null;
+          archived_at?: string | null;
         };
         Relationships: [];
       };

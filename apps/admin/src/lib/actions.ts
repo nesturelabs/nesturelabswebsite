@@ -307,3 +307,15 @@ export async function removeAdminUser(_prev: AdminFormState, formData: FormData)
   revalidatePath("/account");
   return { ok: "Admin removed." };
 }
+
+export async function markMessageRead(id: string, read: boolean) {
+  await requireAuth();
+  await db.setMessageRead(id, read);
+  revalidatePath("/", "layout"); // the sidebar's unread badge too
+}
+
+export async function archiveMessage(id: string, archived: boolean) {
+  await requireAuth();
+  await db.setMessageArchived(id, archived);
+  revalidatePath("/", "layout");
+}
