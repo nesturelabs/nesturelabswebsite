@@ -32,7 +32,7 @@ export function Hero({ content }: { content: SiteContent }) {
             </Reveal>
             <Reveal delay={0.08}>
               <h1 className="mt-5 max-w-[16ch] text-balance font-heading text-[clamp(36px,10vw,48px)] font-bold leading-[1.02] tracking-[-0.03em] sm:mt-6 sm:text-[62px] sm:leading-[0.98] sm:tracking-[-0.035em] lg:text-[clamp(56px,5.4vw,92px)]">
-                {hero.headline}
+                {hero.headline}{" "}
                 <TypingWord words={hero.typedWords} />
               </h1>
             </Reveal>
