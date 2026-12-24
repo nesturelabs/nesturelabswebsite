@@ -315,6 +315,19 @@ export const leadEmailsSchema = z
   })
   .default(DEFAULT_LEAD_EMAILS);
 
+/** The robot spider that carries the AI chat. "off" falls back to the plain round chat button. */
+export const DEFAULT_CHAT_SPIDER = {
+  enabled: "on" as "on" | "off",
+  greeting: "Hi! I'm the Nesture Labs robot. Click me to chat — or drag me around.",
+};
+
+export const chatSpiderSchema = z
+  .object({
+    enabled: z.enum(["on", "off"]).default("on"),
+    greeting: z.string().default(DEFAULT_CHAT_SPIDER.greeting),
+  })
+  .default(DEFAULT_CHAT_SPIDER);
+
 export const siteContentSchema = z.object({
   hero: heroSchema,
   pillars: z.array(pillarSchema),
@@ -336,6 +349,7 @@ export const siteContentSchema = z.object({
   booking: bookingSchema,
   newsletter: newsletterSchema,
   leadEmails: leadEmailsSchema,
+  chatSpider: chatSpiderSchema,
 });
 
 export type SiteContent = z.infer<typeof siteContentSchema>;

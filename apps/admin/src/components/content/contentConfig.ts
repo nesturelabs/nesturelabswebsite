@@ -26,6 +26,7 @@ export const SECTIONS: { key: keyof SiteContent; title: string; description?: st
   { key: "seo", title: "SEO", description: "Browser-tab title and search description for each page. The site name is added after every title except Home's." },
   { key: "booking", title: "Booking", description: "The /book page. Paste your Cal.com or Calendly link to turn it on; while it's empty, booking buttons go to the contact form." },
   { key: "newsletter", title: "Newsletter", description: "The signup box in the footer and under blog posts. Subscribers are listed under Newsletter in the sidebar." },
+  { key: "chatSpider", title: "Chat spider", description: "The robot spider that carries the AI chat. Turn it off to fall back to the plain chat button; the greeting appears once per visit." },
   { key: "leadEmails", title: "Lead emails", description: "The automatic reply a contact-form sender receives. Emails only go out once RESEND_API_KEY is set on the server." },
 ];
 
@@ -71,6 +72,14 @@ export const FIELDS: Record<string, { label?: string; multiline?: boolean; help?
   "booking.writeInstead": { label: "Contact-form link text" },
   "newsletter.text": { multiline: true },
   "newsletter.success": { label: "Thank-you message" },
+  "chatSpider.enabled": {
+    label: "Robot spider",
+    options: [
+      { value: "on", label: "On — the robot spider is the chat" },
+      { value: "off", label: "Off — plain chat button" },
+    ],
+  },
+  "chatSpider.greeting": { label: "Greeting bubble", multiline: true, help: "Shown once per visit beside the spider. Keep it short." },
   "leadEmails.autoReplySubject": { label: "Auto-reply subject" },
   "leadEmails.autoReplyBody": { label: "Auto-reply text", multiline: true, help: "Plain text. Sent from the address in LEADS_FROM_EMAIL." },
 };
