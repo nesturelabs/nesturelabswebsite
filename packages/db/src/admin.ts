@@ -266,3 +266,35 @@ export async function getPageViewStats(days: number): Promise<PageViewStats> {
   if (error) fail("page view stats", error);
   return data as unknown as PageViewStats;
 }
+
+// --- Backup restore --------------------------------------------------------
+
+/**
+ * Upserts backed-up rows by id. Non-destructive by design: rows in the backup
+ * come back exactly as they were, and anything created since is left alone —
+ * there's no transaction here, so a failure part-way never leaves data deleted.
+ */
+export async function restoreRecords(backup: {
+  projects: (ProjectInput & { id: string })[];
+  testimonials: (TestimonialInput & { id: string })[];
+  faqs: (FaqInput & { id: string })[];
+  blogPosts: (BlogPostInput & { id: string })[] | null;
+}): Promise<void> {
+  const db = getAdminClient();
+  if (backup.projects.length) {
+    const { error } = await db.from("projects").upsert(backup.projects.map((p) => ({ id: p.id, ...projectRow(p) })), { onConflict: "id" });
+    if (error) fail("restore projects", error);
+  }
+  if (backup.testimonials.length) {
+    const { error } = await db.from("testimonials").upsert(backup.testimonials.map((t) => ({ id: t.id, ...testimonialRow(t) })), { onConflict: "id" });
+    if (error) fail("restore testimonials", error);
+  }
+  if (backup.faqs.length) {
+    const { error } = await db.from("faq_items").upsert(backup.faqs.map((f) => ({ id: f.id, ...faqRow(f) })), { onConflict: "id" });
+    if (error) fail("restore FAQ", error);
+  }
+  if (backup.blogPosts?.length) {
+    const { error } = await db.from("blog_posts").upsert(backup.blogPosts.map((b) => ({ id: b.id, ...blogPostRow(b) })), { onConflict: "id" });
+    if (error) fail("restore blog posts", error);
+  }
+}

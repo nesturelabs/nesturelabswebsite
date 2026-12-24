@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/faq", label: "FAQ" },
   { href: "/messages", label: "Messages" },
   { href: "/settings", label: "Site Content" },
+  { href: "/backup", label: "Backup" },
   { href: "/account", label: "Account" },
 ];
 

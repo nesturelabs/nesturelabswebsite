@@ -7,7 +7,12 @@ export default async function MessagesPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold">Contact messages</h1>
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold">Contact messages</h1>
+        <a href="/messages/export" className="text-sm text-muted hover:text-foreground">
+          Export CSV
+        </a>
+      </div>
       <div className="flex flex-col gap-3">
         {messages.map((m) => (
           <Card key={m.id} className="flex items-start justify-between gap-4">

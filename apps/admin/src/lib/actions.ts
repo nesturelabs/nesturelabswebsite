@@ -10,6 +10,7 @@ import * as db from "@nesturelabs/db/admin";
 import { auth } from "@/auth";
 import { checkNewPassword } from "@/lib/password";
 import { checkImage, imageExtension } from "@/lib/media";
+import { backupSchema, MAX_BACKUP_BYTES } from "@/lib/backup";
 
 async function requireAuth() {
   const session = await auth();
@@ -220,4 +221,45 @@ export async function uploadImage(formData: FormData): Promise<UploadResult> {
   } catch {
     return { error: "Couldn't upload the image right now. Try again in a moment." };
   }
+}
+
+export type RestoreState = { ok?: string; error?: string } | undefined;
+
+/** Restores a backup from /backup/download. Upserts by id (see restoreRecords): nothing created since the backup is removed. */
+export async function restoreBackup(_prev: RestoreState, formData: FormData): Promise<RestoreState> {
+  if (!(await auth())?.user) return { error: "Your session has expired. Sign in again." };
+  if (formData.get("confirm") !== "on") return { error: "Tick the box to confirm you want to restore." };
+
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a backup file." };
+  if (file.size > MAX_BACKUP_BYTES) return { error: "That file is too large to be a backup from this site." };
+
+  let raw: unknown;
+  try {
+    raw = JSON.parse(await file.text());
+  } catch {
+    return { error: "That file isn't valid JSON." };
+  }
+  const parsed = backupSchema.safeParse(raw);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    return { error: `That isn't a valid backup (${issue.path.join(".") || "file"}: ${issue.message}).` };
+  }
+
+  const b = parsed.data;
+  try {
+    if (b.siteContent) await db.saveSiteSettings(b.siteContent);
+    await db.restoreRecords({ projects: b.projects, testimonials: b.testimonials, faqs: b.faqs, blogPosts: b.blogPosts });
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Restore failed part-way. Nothing was deleted; try again." };
+  }
+  revalidatePath("/", "layout");
+  const parts = [
+    b.siteContent && "site content",
+    `${b.projects.length} projects`,
+    `${b.testimonials.length} testimonials`,
+    `${b.faqs.length} FAQ entries`,
+    b.blogPosts && `${b.blogPosts.length} blog posts`,
+  ].filter(Boolean);
+  return { ok: `Restored ${parts.join(", ")} from the backup of ${b.exportedAt.slice(0, 10)}.` };
 }
