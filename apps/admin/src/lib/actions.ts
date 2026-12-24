@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import bcrypt from "bcryptjs";
 import { siteContentSchema } from "@nesturelabs/content";
 import * as db from "@nesturelabs/db/admin";
 import { auth } from "@/auth";
+import { checkNewPassword } from "@/lib/password";
 
 async function requireAuth() {
   const session = await auth();
@@ -123,4 +125,28 @@ export async function updateSiteSettings(formData: FormData) {
   }
   await db.saveSiteSettings(parsed.data);
   revalidatePath("/settings");
+}
+
+export type PasswordState = { ok?: true; error?: string } | undefined;
+
+export async function changePassword(_prev: PasswordState, formData: FormData): Promise<PasswordState> {
+  const session = await auth();
+  const email = session?.user?.email;
+  if (!email) return { error: "Your session has expired. Sign in again." };
+
+  const current = String(formData.get("current") ?? "");
+  const next = String(formData.get("next") ?? "");
+  const problem = checkNewPassword(current, next, String(formData.get("confirm") ?? ""));
+  if (problem) return { error: problem };
+
+  try {
+    const user = await db.getAdminUserByEmail(email);
+    if (!user || !(await bcrypt.compare(current, user.passwordHash))) {
+      return { error: "Your current password is incorrect." };
+    }
+    await db.upsertAdminUser({ email: user.email, name: user.name, passwordHash: await bcrypt.hash(next, 12) });
+  } catch {
+    return { error: "Couldn't update your password right now. Try again in a moment." };
+  }
+  return { ok: true };
 }

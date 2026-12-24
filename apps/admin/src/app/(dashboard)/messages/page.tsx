@@ -21,11 +21,19 @@ export default async function MessagesPage() {
               <p className="mt-2 max-w-xl whitespace-pre-wrap text-sm text-muted">{m.message}</p>
               <div className="mt-2 text-xs text-muted">{m.createdAt.toLocaleString()}</div>
             </div>
-            <form action={deleteMessage.bind(null, m.id)}>
-              <button type="submit" className="text-sm text-muted hover:text-red-400">
-                Delete
-              </button>
-            </form>
+            <div className="flex flex-none items-center gap-4">
+              <a
+                href={`mailto:${m.email}?subject=${encodeURIComponent("Re: your enquiry")}`}
+                className="text-sm text-muted hover:text-foreground"
+              >
+                Reply
+              </a>
+              <form action={deleteMessage.bind(null, m.id)}>
+                <button type="submit" className="text-sm text-muted hover:text-red-400">
+                  Delete
+                </button>
+              </form>
+            </div>
           </Card>
         ))}
         {messages.length === 0 && <p className="text-sm text-muted">No messages yet.</p>}
