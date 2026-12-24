@@ -20,6 +20,8 @@ create index if not exists page_views_created_at_idx on public.page_views (creat
 alter table public.page_views enable row level security;
 revoke all on public.page_views from anon, authenticated;
 grant insert on public.page_views to anon, authenticated;
+-- Explicit for the admin (see blog_posts migration): page_view_stats() runs as the caller, so it needs to read.
+grant select, insert, delete on public.page_views to service_role;
 
 drop policy if exists "Website records page views" on public.page_views;
 create policy "Website records page views"

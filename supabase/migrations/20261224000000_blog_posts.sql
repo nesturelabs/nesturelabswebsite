@@ -24,6 +24,9 @@ create or replace trigger set_updated_at before update on public.blog_posts
 alter table public.blog_posts enable row level security;
 revoke insert, update, delete, truncate, references, trigger on public.blog_posts from anon, authenticated;
 grant select on public.blog_posts to anon, authenticated;
+-- Explicit for the admin too: since Supabase's Oct 2026 change, new public tables
+-- aren't reachable through the API without a grant, even for the secret key.
+grant select, insert, update, delete on public.blog_posts to service_role;
 
 drop policy if exists "Website reads published blog posts" on public.blog_posts;
 create policy "Website reads published blog posts"
