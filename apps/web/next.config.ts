@@ -5,7 +5,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   images: {
     remotePatterns: [
-      { protocol: "https", hostname: "**" },
+      // Supabase Storage public files only: "**" let anyone use the optimiser as a proxy for any image on
+      // the web. Must match canOptimize() in src/lib/images.ts.
+      { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
     ],
   },
   async headers() {

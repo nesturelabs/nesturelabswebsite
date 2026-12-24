@@ -6,6 +6,8 @@ import Markdown, { type Components } from "react-markdown";
 import { getBlogPost } from "@/lib/data";
 import { readTime } from "@/lib/readTime";
 import { Reveal } from "@/components/ui/Reveal";
+import { CoverImage } from "@/components/ui/CoverImage";
+import { canOptimize } from "@/lib/images";
 
 // Posts are edited in the admin, so render on demand and revalidate on the
 // site's usual cadence instead of pinning a list of slugs at build time.
@@ -68,9 +70,8 @@ const markdown: Components = {
   img: ({ src, alt }) => {
     if (typeof src !== "string") return null;
     const className = "mt-6 w-full rounded-xl border border-border";
-    // Only URLs next.config's images.remotePatterns allows (https) or local paths; anything else
-    // an author pastes (http:, data:) falls back to a plain <img> rather than breaking.
-    if (!src.startsWith("https://") && !(src.startsWith("/") && !src.startsWith("//"))) {
+    // Hosts next.config doesn't allow (see canOptimize) fall back to a plain <img> rather than breaking.
+    if (!canOptimize(src)) {
       // eslint-disable-next-line @next/next/no-img-element -- see above
       return <img src={src} alt={alt ?? ""} className={className} />;
     }
@@ -116,7 +117,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
         {post.coverImageUrl && (
           <div className="relative mt-10 aspect-[16/9] overflow-hidden rounded-[18px] border border-border">
-            <Image src={post.coverImageUrl} alt="" fill priority className="object-cover" />
+            <CoverImage src={post.coverImageUrl} alt="" priority />
           </div>
         )}
 

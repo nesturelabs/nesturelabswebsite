@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { CoverImage } from "@/components/ui/CoverImage";
 import { motion } from "framer-motion";
 import { RevealGroup, revealItem } from "@/components/ui/Reveal";
 import { CategoryArt } from "@/components/ui/CategoryArt";
@@ -21,7 +21,7 @@ export function BlogGrid({ posts }: { posts: BlogPostRecord[] }) {
         >
           <div className="relative aspect-[16/10]">
             {post.coverImageUrl ? (
-              <Image src={post.coverImageUrl} alt="" fill className="object-cover" />
+              <CoverImage src={post.coverImageUrl} alt="" />
             ) : (
               <CategoryArt category={post.category} className="absolute inset-0" />
             )}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { CoverImage } from "@/components/ui/CoverImage";
 import { motion, AnimatePresence } from "framer-motion";
 import type { ProjectRecord, SectionIntro } from "@nesturelabs/content";
 import { Reveal } from "@/components/ui/Reveal";
@@ -84,7 +84,7 @@ export function Portfolio({
             >
               <div className="relative flex aspect-[16/10] items-end overflow-hidden rounded-xl border border-border bg-[#0E0E0F] p-3">
                 {p.imageUrl ? (
-                  <Image src={p.imageUrl} alt={p.title} fill className="object-cover" />
+                  <CoverImage src={p.imageUrl} alt={p.title} />
                 ) : (
                   <CategoryArt category={p.category} className="absolute inset-0" />
                 )}
