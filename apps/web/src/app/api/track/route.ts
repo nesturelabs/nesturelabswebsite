@@ -1,8 +1,11 @@
 import { after } from "next/server";
 import { recordPageView } from "@nesturelabs/db";
 import { cleanPath, countryFrom, deviceFrom, isBot, referrerHost } from "@/lib/visits";
+import { clientIp, createRateLimiter } from "@/lib/rateLimit";
 
 const MAX_BODY = 2000;
+// Far above what a person clicking around produces; a flood past it is dropped so it can't inflate the numbers.
+const limiter = createRateLimiter({ limit: 120, windowMs: 60_000 });
 
 /**
  * Receives the beacon VisitTracker sends on each page view. Always 204: the
@@ -15,6 +18,7 @@ export async function POST(req: Request) {
 
   const userAgent = req.headers.get("user-agent");
   if (isBot(userAgent)) return done;
+  if (!limiter.check(clientIp(req.headers)).ok) return done;
 
   const text = await req.text().catch(() => "");
   if (!text || text.length > MAX_BODY) return done;

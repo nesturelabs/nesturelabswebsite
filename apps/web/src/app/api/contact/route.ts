@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { submitContactMessage } from "@nesturelabs/db";
+import { clientIp, createRateLimiter, tooManyRequests } from "@/lib/rateLimit";
 
 const schema = z.object({
   name: z.string().min(1).max(200),
@@ -8,7 +9,13 @@ const schema = z.object({
   message: z.string().min(1).max(4000),
 });
 
+// A real person sends one message; this only stops floods filling the inbox.
+const limiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
+
 export async function POST(req: Request) {
+  const limit = limiter.check(clientIp(req.headers));
+  if (!limit.ok) return tooManyRequests("You've sent several messages already. Please wait a few minutes before sending another.", limit.retryAfter);
+
   const body = await req.json().catch(() => null);
   const parsed = schema.safeParse(body);
   if (!parsed.success) {

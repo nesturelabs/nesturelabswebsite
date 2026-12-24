@@ -5,6 +5,7 @@ import type { FaqRecord, ProjectRecord, SiteContent, TestimonialRecord } from "@
 import { submitContactMessage } from "@nesturelabs/db";
 import type { ChatEvent } from "@/lib/chat";
 import { getFaqs, getProjects, getSiteContent, getTestimonials } from "@/lib/data";
+import { clientIp, createRateLimiter, tooManyRequests } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 
@@ -236,30 +237,21 @@ function userFacingError(err: unknown, contactEmail: string): string {
   return "Something went wrong on our end. Please try again.";
 }
 
-// Best-effort per-IP throttle. In-memory only (resets on redeploy, not shared
-// across instances): enough to blunt naive abuse of a key-backed endpoint
-// without an external store.
-const hits = new Map<string, number[]>();
-const RATE_LIMIT = 15;
-const RATE_WINDOW_MS = 60_000;
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > RATE_LIMIT;
-}
+// Each message is a paid model call: a burst limit for runaway clients, and an
+// hourly cap so one address can't keep the endpoint busy all day.
+const burst = createRateLimiter({ limit: 15, windowMs: 60_000 });
+const hourly = createRateLimiter({ limit: 100, windowMs: 3_600_000 });
 
 export async function POST(req: Request) {
   if (!process.env.ANTHROPIC_API_KEY) {
     return Response.json({ error: "Chat isn't set up right now. Please use the contact form instead." }, { status: 503 });
   }
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (isRateLimited(ip)) {
-    return Response.json({ error: "You're sending messages a little fast. Please try again in a minute." }, { status: 429 });
-  }
+  const ip = clientIp(req.headers);
+  const fast = burst.check(ip);
+  if (!fast.ok) return tooManyRequests("You're sending messages a little fast. Please try again in a minute.", fast.retryAfter);
+  const perHour = hourly.check(ip);
+  if (!perHour.ok) return tooManyRequests("You've sent a lot of messages this hour. Please try again later, or use the contact form.", perHour.retryAfter);
 
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

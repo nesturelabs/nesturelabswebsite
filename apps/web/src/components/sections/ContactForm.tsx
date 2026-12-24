@@ -14,6 +14,7 @@ export function ContactForm({
 }) {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
+  const [errorText, setErrorText] = useState<string | null>(null);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -29,9 +30,16 @@ export function ContactForm({
           message: form.get("message"),
         }),
       });
-      if (!res.ok) throw new Error("failed");
+      if (!res.ok) {
+        // The API explains itself (e.g. a rate limit), and "try again" would be the wrong advice there.
+        const body: { error?: string } | null = await res.json().catch(() => null);
+        setErrorText(body?.error ?? null);
+        setStatus("error");
+        return;
+      }
       setStatus("success");
     } catch {
+      setErrorText(null);
       setStatus("error");
     }
   }
@@ -91,7 +99,11 @@ export function ContactForm({
       >
         {status === "submitting" ? "Sending…" : "Send message"}
       </button>
-      {status === "error" && <p className="text-xs text-red-400">Something went wrong — try again.</p>}
+      {status === "error" && (
+        <p role="alert" className="text-xs text-red-400">
+          {errorText ?? "Something went wrong — try again."}
+        </p>
+      )}
     </form>
   );
 }

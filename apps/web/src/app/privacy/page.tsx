@@ -48,7 +48,8 @@ export default async function PrivacyPage() {
             <>
               <span className="text-foreground">Server logs.</span> Our hosting provider keeps standard technical logs
               (such as IP address, timestamp and requested page) for security and reliability. We do not use these to
-              build a profile of you.
+              build a profile of you. To stop abuse, the site also holds your IP address in memory for a few minutes to limit
+              how often the contact form, chat and visit counter can be used. It is never written to disk or a database.
             </>,
           ]}
         />
