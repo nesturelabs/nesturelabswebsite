@@ -8,6 +8,7 @@ import { FloatingActions } from "@/components/layout/FloatingActions";
 import { ChatWidget } from "@/components/chat/ChatWidget";
 import { MascotOverlay } from "@/components/mascot/svg/MascotOverlay";
 import { BackgroundDepth } from "@/components/layout/BackgroundDepth";
+import { VisitTracker } from "@/components/layout/VisitTracker";
 import { getSiteContent } from "@/lib/data";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nesturelabs.com";
@@ -92,6 +93,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             forcing it off outright. */}
         <MotionConfig reducedMotion="user">
           <BackgroundDepth />
+          <VisitTracker />
           <SiteHeader nav={content.nav} />
           {children}
           <SiteFooter content={content} />

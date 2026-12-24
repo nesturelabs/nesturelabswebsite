@@ -262,3 +262,30 @@ export function toAdminUser(r: Row<"admin_users">): AdminUser {
     updatedAt: new Date(r.updated_at),
   };
 }
+
+export type Device = "mobile" | "tablet" | "desktop";
+
+/** One page view, already stripped of anything identifying by the caller. */
+export interface PageViewInput {
+  path: string;
+  referrerHost: string | null;
+  country: string | null;
+  device: Device;
+  isEntry: boolean;
+}
+
+export interface CountRow {
+  label: string;
+  count: number;
+}
+
+/** What page_view_stats() returns. `daily` omits days with no traffic. */
+export interface PageViewStats {
+  visits: number;
+  views: number;
+  daily: { day: string; visits: number; views: number }[];
+  pages: CountRow[];
+  referrers: CountRow[];
+  countries: CountRow[];
+  devices: CountRow[];
+}

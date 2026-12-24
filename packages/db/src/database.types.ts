@@ -33,6 +33,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      page_views: {
+        Row: {
+          id: number;
+          path: string;
+          referrer_host: string | null;
+          country: string | null;
+          device: string;
+          is_entry: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: never;
+          path: string;
+          referrer_host?: string | null;
+          country?: string | null;
+          device: string;
+          is_entry?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: never;
+          path?: string;
+          referrer_host?: string | null;
+          country?: string | null;
+          device?: string;
+          is_entry?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       contact_submissions: {
         Row: {
           id: string;
@@ -242,7 +272,12 @@ export type Database = {
       };
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      page_view_stats: {
+        Args: { since: string };
+        Returns: Json;
+      };
+    };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
   };

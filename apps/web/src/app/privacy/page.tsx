@@ -11,7 +11,7 @@ export default async function PrivacyPage() {
   const { company } = await getSiteContent();
 
   return (
-    <LegalPage title="Privacy Policy" updated="9 DECEMBER 2026" review>
+    <LegalPage title="Privacy Policy" updated="24 DECEMBER 2026" review>
       <LegalSection heading="Who we are">
         <p>
           {company.name} is a software studio based in {company.location}. This policy covers this website and the
@@ -24,7 +24,7 @@ export default async function PrivacyPage() {
       </LegalSection>
 
       <LegalSection heading="What we collect">
-        <p>We only collect what you actively send us. Specifically:</p>
+        <p>This is everything the site collects:</p>
         <LegalList
           items={[
             <>
@@ -38,6 +38,14 @@ export default async function PrivacyPage() {
               interested in.
             </>,
             <>
+              <span className="text-foreground">Visit statistics.</span> When you view a page we record which page it
+              was, the website that sent you here (just its name, such as google.com), your country as reported by our
+              hosting provider, and whether you are on a phone, tablet or computer. We do not store your IP address,
+              browser details or any identifier, and we set no cookies, so these figures cannot be tied to you or
+              followed from one visit to the next. If your browser sends a Do Not Track or Global Privacy Control signal,
+              nothing is recorded.
+            </>,
+            <>
               <span className="text-foreground">Server logs.</span> Our hosting provider keeps standard technical logs
               (such as IP address, timestamp and requested page) for security and reliability. We do not use these to
               build a profile of you.
@@ -49,7 +57,7 @@ export default async function PrivacyPage() {
       <LegalSection heading="What we do not do">
         <LegalList
           items={[
-            "We do not use analytics or advertising cookies, and we do not run third-party trackers on this site.",
+            "We do not use cookies for analytics or advertising, and we run no third-party trackers. Our visit statistics are our own and identify no one.",
             "We do not sell, rent or trade your information.",
             "We do not send marketing email to addresses collected here unless you have asked us to.",
           ]}
@@ -69,7 +77,7 @@ export default async function PrivacyPage() {
         <LegalList
           items={[
             <>
-              <span className="text-foreground">Supabase</span> — hosts the database where enquiries are stored.
+              <span className="text-foreground">Supabase</span> — hosts the database where enquiries and visit statistics are stored.
             </>,
             <>
               <span className="text-foreground">Anthropic</span> — processes the messages you send to the chat

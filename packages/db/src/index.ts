@@ -3,10 +3,14 @@
 // Secret-key operations live in "@nesturelabs/db/admin".
 import { fail, getPublicClient } from "./client";
 import { toBlogPost, toFaqItem, toProject, toTestimonial } from "./records";
-import type { BlogPost, ContactInput, FaqItem, Project, Testimonial } from "./records";
+import type { BlogPost, ContactInput, FaqItem, PageViewInput, Project, Testimonial } from "./records";
 
 export type {
   AdminUser,
+  CountRow,
+  Device,
+  PageViewInput,
+  PageViewStats,
   BlogPost,
   BlogPostInput,
   ContactInput,
@@ -92,4 +96,16 @@ export async function submitContactMessage(input: ContactInput): Promise<void> {
     .from("contact_submissions")
     .insert({ name: input.name, email: input.email, message: input.message, source: input.source ?? "website" });
   if (error) fail("contact submission", error);
+}
+
+/** Insert-only, like contact messages: the publishable key can record a view but never read views back. */
+export async function recordPageView(input: PageViewInput): Promise<void> {
+  const { error } = await getPublicClient().from("page_views").insert({
+    path: input.path,
+    referrer_host: input.referrerHost,
+    country: input.country,
+    device: input.device,
+    is_entry: input.isEntry,
+  });
+  if (error) fail("page view", error);
 }

@@ -17,6 +17,7 @@ import {
 } from "./records";
 import type {
   AdminUser,
+  PageViewStats,
   BlogPost,
   BlogPostInput,
   ContactSubmission,
@@ -254,4 +255,14 @@ export async function uploadMedia(path: string, bytes: ArrayBuffer, contentType:
   const { error } = await bucket.upload(path, bytes, { contentType, upsert: false });
   if (error) fail("upload media", error);
   return bucket.getPublicUrl(path).data.publicUrl;
+}
+
+// --- Analytics -----------------------------------------------------------
+
+/** Aggregated page views since `days` days ago, computed in Postgres (see page_view_stats in the migrations). */
+export async function getPageViewStats(days: number): Promise<PageViewStats> {
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const { data, error } = await getAdminClient().rpc("page_view_stats", { since });
+  if (error) fail("page view stats", error);
+  return data as unknown as PageViewStats;
 }

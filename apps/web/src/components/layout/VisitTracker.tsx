@@ -1,0 +1,37 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
+
+function sameSite(referrer: string): boolean {
+  try {
+    return new URL(referrer).host === window.location.host;
+  } catch {
+    return false;
+  }
+}
+
+/** Sends one cookieless beacon per page view. Nothing identifying leaves the browser: just the path, and on landing, the referrer. */
+export function VisitTracker() {
+  const pathname = usePathname();
+  const firstView = useRef(true);
+
+  useEffect(() => {
+    // Only a page load's first view can be a landing: client-side navigations keep the original document.referrer.
+    // Settled before any early return, so "first" can't drift onto a later view.
+    const isFirst = firstView.current;
+    firstView.current = false;
+
+    // Dev shares the production database, so local browsing would pollute the numbers.
+    if (process.env.NODE_ENV !== "production") return;
+    const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
+    if (nav.doNotTrack === "1" || nav.globalPrivacyControl) return;
+
+    const referrer = isFirst ? document.referrer : "";
+    const entry = isFirst && !sameSite(referrer);
+
+    navigator.sendBeacon("/api/track", JSON.stringify({ path: pathname, referrer, entry }));
+  }, [pathname]);
+
+  return null;
+}
