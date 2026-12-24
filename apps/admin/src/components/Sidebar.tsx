@@ -1,3 +1,4 @@
+import { BASE_PATH } from "@/lib/basePath";
 import { signOut } from "@/auth";
 import { SidebarNav } from "@/components/SidebarNav";
 import { MobileNav } from "@/components/MobileNav";
@@ -10,7 +11,7 @@ export function Sidebar({ email, unread }: { email?: string | null; unread: numb
       <form
         action={async () => {
           "use server";
-          await signOut({ redirectTo: "/login" });
+          await signOut({ redirectTo: `${BASE_PATH}/login` });
         }}
       >
         <button type="submit" className="text-xs text-muted hover:text-foreground">

@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
+import { BASE_PATH } from "./src/lib/basePath";
 
 const nextConfig: NextConfig = {
+  // Mounted at /admin on the public domain; Vercel passes the prefix through unchanged.
+  basePath: BASE_PATH,
   transpilePackages: ["@nesturelabs/content", "@nesturelabs/db", "@nesturelabs/ui"],
   reactStrictMode: true,
   experimental: {

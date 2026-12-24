@@ -5,7 +5,11 @@ import Link from "next/link";
 export default async function DashboardHome() {
   const [projects, posts, testimonials, faqs, messages] = await Promise.all([
     db.countProjects(),
-    db.countBlogPosts(),
+    // Until 20261224000000_blog_posts.sql is applied the table is missing; show a dash, not a crashed dashboard.
+    db.countBlogPosts().catch((e: Error) => {
+      if (/schema cache|does not exist|no count returned/.test(e.message)) return "—";
+      throw e;
+    }),
     db.countTestimonials(),
     db.countFaqs(),
     db.countContactSubmissions(),

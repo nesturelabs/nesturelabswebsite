@@ -2,13 +2,15 @@
 
 import { signIn } from "@/auth";
 import { AuthError } from "next-auth";
+import { BASE_PATH } from "@/lib/basePath";
 
 export async function loginAction(_prevState: string | undefined, formData: FormData): Promise<string | undefined> {
   try {
     await signIn("credentials", {
       email: formData.get("email"),
       password: formData.get("password"),
-      redirectTo: (formData.get("callbackUrl") as string) || "/",
+      // Auth.js resolves this against the origin, not Next's basePath, so it must include /admin.
+      redirectTo: (formData.get("callbackUrl") as string) || BASE_PATH,
     });
   } catch (err) {
     if (err instanceof AuthError) {

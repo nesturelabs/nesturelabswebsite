@@ -1,3 +1,4 @@
+import { BASE_PATH } from "@/lib/basePath";
 import Link from "next/link";
 import * as db from "@nesturelabs/db/admin";
 import { Badge, Card, Input } from "@nesturelabs/ui";
@@ -25,7 +26,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
     <div>
       <div className="mb-4 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Contact messages</h1>
-        <a href="/messages/export" className={action}>
+        <a href={`${BASE_PATH}/messages/export`} className={action}>
           Export CSV
         </a>
       </div>
