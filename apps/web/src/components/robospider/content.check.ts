@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { defaultSiteContent, siteContentSchema } from "@nesturelabs/content";
 
 // Content saved before the chat spider existed must still parse, with the spider on.
-const { chatSpider: _omit, ...older } = defaultSiteContent as Record<string, unknown>;
+const older: Record<string, unknown> = { ...defaultSiteContent };
+delete older.chatSpider;
 const parsed = siteContentSchema.parse(older);
 assert.equal(parsed.chatSpider.enabled, "on");
 assert.ok(parsed.chatSpider.greeting.length > 0, "default greeting");
