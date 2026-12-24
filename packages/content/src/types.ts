@@ -127,10 +127,10 @@ export const DEFAULT_FOOTER = {
     {
       title: "Services",
       links: [
-        { label: "Web Development", href: "/services" },
-        { label: "Mobile Development", href: "/services" },
-        { label: "AI & Automation", href: "/services" },
-        { label: "Cloud & DevOps", href: "/services" },
+        { label: "Web Development", href: "/services/web-development" },
+        { label: "Mobile Development", href: "/services/mobile-apps" },
+        { label: "AI & Automation", href: "/services/ai-solutions-and-agents" },
+        { label: "Cloud & DevOps", href: "/services/cloud-and-hosting" },
       ],
     },
     {
@@ -139,7 +139,8 @@ export const DEFAULT_FOOTER = {
         { label: "About", href: "/about" },
         { label: "How we work", href: "/#process" },
         { label: "Portfolio", href: "/portfolio" },
-        { label: "Careers", href: "/contact" },
+        // No careers page yet; "Careers" here just led to the contact form.
+        { label: "Contact", href: "/contact" },
       ],
     },
     {
@@ -188,6 +189,11 @@ export const DEFAULT_SEO = {
     description: "What Nesture Labs collects when you use this site, why, and who processes it.",
   },
   terms: { title: "Terms of Use", description: "The terms that apply when you use the Nesture Labs website and its enquiry channels." },
+  // Also the 404 page's own heading and text.
+  notFound: {
+    title: "Page not found",
+    description: "That page doesn't exist or has moved. Head back to the homepage, or tell us what you were looking for.",
+  },
 } satisfies Record<string, z.infer<typeof seoEntrySchema>>;
 
 const seoEntry = (fallback: z.infer<typeof seoEntrySchema>) => seoEntrySchema.default(fallback);
@@ -202,6 +208,7 @@ export const seoSchema = z
     contact: seoEntry(DEFAULT_SEO.contact),
     privacy: seoEntry(DEFAULT_SEO.privacy),
     terms: seoEntry(DEFAULT_SEO.terms),
+    notFound: seoEntry(DEFAULT_SEO.notFound),
   })
   .default({});
 

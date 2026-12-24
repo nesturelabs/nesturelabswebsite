@@ -1,3 +1,4 @@
+import { notFoundMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -23,7 +24,7 @@ async function findService(slug: string): Promise<{ service: Service; all: Servi
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const found = await findService(slug);
-  if (!found) return {};
+  if (!found) return notFoundMetadata();
   const { service } = found;
   return {
     title: service.title,

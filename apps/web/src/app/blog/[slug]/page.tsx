@@ -1,3 +1,4 @@
+import { notFoundMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
@@ -17,7 +18,7 @@ export const dynamicParams = true;
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const post = await getBlogPost(slug);
-  if (!post) return {};
+  if (!post) return notFoundMetadata();
   return {
     title: post.title,
     description: post.excerpt,
