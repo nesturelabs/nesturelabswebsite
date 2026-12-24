@@ -37,9 +37,9 @@ export function SiteFooter({ content }: { content: SiteContent }) {
             ))}
           </div>
         </div>
-        <FooterColumn title="Services" links={[["Web Development", "/services"], ["Mobile Development", "/services"], ["AI & Automation", "/services"], ["Cloud & DevOps", "/services"]]} />
-        <FooterColumn title="Company" links={[["About", "/about"], ["How we work", "/#process"], ["Portfolio", "/portfolio"], ["Careers", "/contact"]]} />
-        <FooterColumn title="Resources" links={[["Blog", "/blog"], ["FAQ", "/#faq"], ["Tech stack", "/#stack"], ["Privacy", "/privacy"], ["Terms", "/terms"]]} />
+        {content.footer.columns.map((col, i) => (
+          <FooterColumn key={i} title={col.title} links={col.links} />
+        ))}
         <div className="flex flex-col gap-3.5">
           <div className="font-mono text-[9.5px] tracking-[0.18em] text-muted">CONTACT</div>
           <Link href={`mailto:${content.company.email}`} className="text-[13.5px] text-muted hover:text-foreground">
@@ -60,20 +60,20 @@ export function SiteFooter({ content }: { content: SiteContent }) {
         </div>
         <div className="flex items-center gap-2.5 font-mono text-[10px] tracking-[0.14em] text-muted">
           <span className="h-[5px] w-[5px] rounded-full bg-accent shadow-[0_0_8px_#E50914]" />
-          BUILT IN COLOMBO, SHIPPED WORLDWIDE
+          {content.footer.note}
         </div>
       </div>
     </footer>
   );
 }
 
-function FooterColumn({ title, links }: { title: string; links: [string, string][] }) {
+function FooterColumn({ title, links }: { title: string; links: { label: string; href: string }[] }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="font-mono text-[9.5px] tracking-[0.18em] text-muted">{title.toUpperCase()}</div>
-      {links.map(([label, href]) => (
-        <Link key={label} href={href} className="text-[13.5px] text-muted hover:text-foreground">
-          {label}
+      {links.map((l, i) => (
+        <Link key={i} href={l.href} className="text-[13.5px] text-muted hover:text-foreground">
+          {l.label}
         </Link>
       ))}
     </div>

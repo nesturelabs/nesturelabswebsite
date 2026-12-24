@@ -106,6 +106,105 @@ export const sectionIntrosSchema = z
   })
   .default({});
 
+const linkSchema = z.object({ label: z.string(), href: z.string() });
+
+export const DEFAULT_NAV = {
+  links: [
+    { label: "Home", href: "/" },
+    { label: "About", href: "/about" },
+    { label: "Services", href: "/services" },
+    { label: "Portfolio", href: "/portfolio" },
+    { label: "Blog", href: "/blog" },
+    { label: "Contact", href: "/contact" },
+  ],
+  cta: { label: "Get a Quote", href: "/contact" },
+};
+
+export const navSchema = z.object({ links: z.array(linkSchema), cta: linkSchema }).default(DEFAULT_NAV);
+
+export const DEFAULT_FOOTER = {
+  columns: [
+    {
+      title: "Services",
+      links: [
+        { label: "Web Development", href: "/services" },
+        { label: "Mobile Development", href: "/services" },
+        { label: "AI & Automation", href: "/services" },
+        { label: "Cloud & DevOps", href: "/services" },
+      ],
+    },
+    {
+      title: "Company",
+      links: [
+        { label: "About", href: "/about" },
+        { label: "How we work", href: "/#process" },
+        { label: "Portfolio", href: "/portfolio" },
+        { label: "Careers", href: "/contact" },
+      ],
+    },
+    {
+      title: "Resources",
+      links: [
+        { label: "Blog", href: "/blog" },
+        { label: "FAQ", href: "/#faq" },
+        { label: "Tech stack", href: "/#stack" },
+        { label: "Privacy", href: "/privacy" },
+        { label: "Terms", href: "/terms" },
+      ],
+    },
+  ],
+  note: "BUILT IN COLOMBO, SHIPPED WORLDWIDE",
+};
+
+export const footerSchema = z
+  .object({ columns: z.array(z.object({ title: z.string(), links: z.array(linkSchema) })), note: z.string() })
+  .default(DEFAULT_FOOTER);
+
+const seoEntrySchema = z.object({ title: z.string(), description: z.string() });
+
+/** Home's title is used as-is; every other title gets " | <company name>" appended by the layout. */
+export const DEFAULT_SEO = {
+  home: {
+    title: "Nesture Labs | Web, Mobile & AI Product Studio",
+    description:
+      "Websites, mobile apps, AI agents and the campaigns behind them — designed, built and shipped by one team.",
+  },
+  about: {
+    title: "About",
+    description: "One team wired into every layer — how Nesture Labs works, and the results it ships.",
+  },
+  services: {
+    title: "Services",
+    description: "Web, mobile, AI and cloud work — what we build, how a project runs, and the questions we get asked most.",
+  },
+  portfolio: {
+    title: "Portfolio",
+    description: "Selected work across web, mobile, AI and cloud — with the numbers and the clients behind it.",
+  },
+  blog: { title: "Blog", description: "Field notes from the build — short, practical write-ups from inside real engagements." },
+  contact: { title: "Contact", description: "Tell us about your project — free consultation, no-obligation quote." },
+  privacy: {
+    title: "Privacy Policy",
+    description: "What Nesture Labs collects when you use this site, why, and who processes it.",
+  },
+  terms: { title: "Terms of Use", description: "The terms that apply when you use the Nesture Labs website and its enquiry channels." },
+} satisfies Record<string, z.infer<typeof seoEntrySchema>>;
+
+const seoEntry = (fallback: z.infer<typeof seoEntrySchema>) => seoEntrySchema.default(fallback);
+
+export const seoSchema = z
+  .object({
+    home: seoEntry(DEFAULT_SEO.home),
+    about: seoEntry(DEFAULT_SEO.about),
+    services: seoEntry(DEFAULT_SEO.services),
+    portfolio: seoEntry(DEFAULT_SEO.portfolio),
+    blog: seoEntry(DEFAULT_SEO.blog),
+    contact: seoEntry(DEFAULT_SEO.contact),
+    privacy: seoEntry(DEFAULT_SEO.privacy),
+    terms: seoEntry(DEFAULT_SEO.terms),
+  })
+  .default({});
+
 export const whyCardSchema = z.object({
   title: z.string(),
   description: z.string(),
@@ -158,6 +257,9 @@ export const siteContentSchema = z.object({
   howWeThink: howWeThinkSchema.default({}),
   problemsIntro: problemsIntroSchema.default({}),
   sections: sectionIntrosSchema,
+  nav: navSchema,
+  footer: footerSchema,
+  seo: seoSchema,
   trustedStats: z.array(statSchema),
   resultStats: z.array(statSchema),
   services: z.array(serviceSchema),

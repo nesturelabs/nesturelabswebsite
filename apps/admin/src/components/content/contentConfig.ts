@@ -22,6 +22,9 @@ export const SECTIONS: { key: keyof SiteContent; title: string; description?: st
   { key: "blogPosts", title: "Blog posts", description: "Also shown on /blog." },
   { key: "cta", title: "Call to action", description: "Also shown on /contact." },
   { key: "company", title: "Company", description: "Used across the header, footer and contact details." },
+  { key: "nav", title: "Navigation", description: "The header links and the button beside them." },
+  { key: "footer", title: "Footer", description: "Link columns and the note in the bottom bar. Contact details come from Company." },
+  { key: "seo", title: "SEO", description: "Browser-tab title and search description for each page. The site name is added after every title except Home's." },
 ];
 
 /**
@@ -32,20 +35,19 @@ export const SECTIONS: { key: keyof SiteContent; title: string; description?: st
 export const FIELDS: Record<string, { label?: string; multiline?: boolean; help?: string }> = {
   // `*.key` applies to that key under any parent; an exact path still wins.
   "*.subcopy": { multiline: true },
+  "*.description": { multiline: true },
+  "nav.cta": { label: "Button" },
+  "footer.note": { label: "Bottom note" },
   "sections.faq": { label: "FAQ" },
   "hero.typedWords": { label: "Typed words", help: "Cycled one at a time after the headline." },
   "hero.primaryCta": { label: "Primary button" },
   "hero.secondaryCta": { label: "Secondary button" },
   "howWeThink.steps": { help: "The numbered list beside the web." },
-  "pillars.description": { multiline: true },
   "pillars.icon": { help: "Icon key — must match one the site knows how to render." },
   "services.index": { label: "Number", help: "Shown as the card's index, e.g. 01." },
   "services.problem": { help: "The problem this service answers, shown above the title." },
-  "services.description": { multiline: true },
   "services.bullets": { help: "Short tags listed under the description." },
   "services.icon": { help: "Icon key — also selects which projects count as related work." },
-  "whyCards.description": { multiline: true },
-  "process.description": { multiline: true },
   "techStack.short": { label: "Short label", help: "Used where space is tight." },
   "blogPosts.excerpt": { multiline: true },
   "blogPosts.readTime": { label: "Read time" },

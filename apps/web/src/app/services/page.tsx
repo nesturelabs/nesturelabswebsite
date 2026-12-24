@@ -1,16 +1,12 @@
-import type { Metadata } from "next";
 import { getSiteContent, getFaqs } from "@/lib/data";
+import { pageMetadata } from "@/lib/seo";
 import { Services } from "@/components/sections/Services";
 import { Process } from "@/components/sections/Process";
 import { Faq } from "@/components/sections/Faq";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Services",
-  description: "Web, mobile, AI and cloud work — what we build, how a project runs, and the questions we get asked most.",
-  alternates: { canonical: "/services" },
-};
+export const generateMetadata = () => pageMetadata("services");
 
 export default async function ServicesPage() {
   const [content, faqs] = await Promise.all([getSiteContent(), getFaqs()]);

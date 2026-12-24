@@ -1,15 +1,11 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { getSiteContent } from "@/lib/data";
+import { pageMetadata } from "@/lib/seo";
 import { LegalPage, LegalSection, LegalList } from "@/components/sections/Legal";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Terms of Use",
-  description: "The terms that apply when you use the Nesture Labs website and its enquiry channels.",
-  alternates: { canonical: "/terms" },
-};
+export const generateMetadata = () => pageMetadata("terms");
 
 export default async function TermsPage() {
   const { company } = await getSiteContent();

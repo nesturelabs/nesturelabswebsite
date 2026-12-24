@@ -1,15 +1,11 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { getSiteContent } from "@/lib/data";
+import { pageMetadata } from "@/lib/seo";
 import { LegalPage, LegalSection, LegalList } from "@/components/sections/Legal";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Privacy Policy",
-  description: "What Nesture Labs collects when you use this site, why, and who processes it.",
-  alternates: { canonical: "/privacy" },
-};
+export const generateMetadata = () => pageMetadata("privacy");
 
 export default async function PrivacyPage() {
   const { company } = await getSiteContent();

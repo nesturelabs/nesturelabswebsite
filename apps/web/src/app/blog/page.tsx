@@ -1,14 +1,10 @@
-import type { Metadata } from "next";
 import { getSiteContent } from "@/lib/data";
+import { pageMetadata } from "@/lib/seo";
 import { Blog } from "@/components/sections/Blog";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Blog",
-  description: "Field notes from the build — short, practical write-ups from inside real engagements.",
-  alternates: { canonical: "/blog" },
-};
+export const generateMetadata = () => pageMetadata("blog");
 
 export default async function BlogPage() {
   const content = await getSiteContent();

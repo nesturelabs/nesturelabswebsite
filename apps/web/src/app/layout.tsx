@@ -15,12 +15,12 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nesturelabs.com";
 export async function generateMetadata(): Promise<Metadata> {
   const content = await getSiteContent();
   const title = `${content.company.name} — ${content.hero.headline} ${content.hero.typedWords[0]}`;
-  const description = content.hero.subcopy;
+  const description = content.seo.home.description;
 
   return {
     metadataBase: new URL(SITE_URL),
     title: {
-      default: `${content.company.name} | Web, Mobile & AI Product Studio`,
+      default: content.seo.home.title,
       template: `%s | ${content.company.name}`,
     },
     description,
@@ -92,7 +92,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             forcing it off outright. */}
         <MotionConfig reducedMotion="user">
           <BackgroundDepth />
-          <SiteHeader />
+          <SiteHeader nav={content.nav} />
           {children}
           <SiteFooter content={content} />
           <FloatingActions whatsapp={content.company.whatsapp} />

@@ -1,15 +1,11 @@
-import type { Metadata } from "next";
 import { getSiteContent, getFaqs } from "@/lib/data";
+import { pageMetadata } from "@/lib/seo";
 import { Cta } from "@/components/sections/Cta";
 import { Faq } from "@/components/sections/Faq";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description: "Tell us about your project — free consultation, no-obligation quote.",
-  alternates: { canonical: "/contact" },
-};
+export const generateMetadata = () => pageMetadata("contact");
 
 export default async function ContactPage() {
   const [content, faqs] = await Promise.all([getSiteContent(), getFaqs()]);

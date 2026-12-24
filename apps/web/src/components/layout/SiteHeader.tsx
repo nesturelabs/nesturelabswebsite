@@ -2,18 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import type { SiteContent } from "@nesturelabs/content";
 import { LogoMark } from "@/components/ui/LogoMark";
 
-const LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/about", label: "About" },
-  { href: "/services", label: "Services" },
-  { href: "/portfolio", label: "Portfolio" },
-  { href: "/blog", label: "Blog" },
-  { href: "/contact", label: "Contact" },
-];
-
-export function SiteHeader() {
+export function SiteHeader({ nav }: { nav: SiteContent["nav"] }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -42,9 +34,9 @@ export function SiteHeader() {
             </span>
           </Link>
           <div className="hidden items-center gap-1 lg:flex">
-            {LINKS.map((l) => (
+            {nav.links.map((l, i) => (
               <Link
-                key={l.href}
+                key={i}
                 href={l.href}
                 className="whitespace-nowrap rounded-full px-4 py-2 text-[13px] text-foreground/80 transition-colors hover:bg-[#232328]/70 hover:text-foreground"
               >
@@ -64,10 +56,10 @@ export function SiteHeader() {
             </svg>
           </button>
           <Link
-            href="/contact"
+            href={nav.cta.href}
             className="hidden whitespace-nowrap rounded-full bg-accent px-5 py-2.5 text-[13px] font-medium text-white shadow-[0_0_22px_rgba(229,9,20,0.45)] transition-colors hover:bg-accent-bright sm:flex"
           >
-            Get a Quote
+            {nav.cta.label}
           </Link>
         </nav>
       </header>
@@ -77,9 +69,9 @@ export function SiteHeader() {
           onClick={() => setOpen(false)}
           className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-background/96 backdrop-blur-xl lg:hidden"
         >
-          {LINKS.map((l) => (
+          {nav.links.map((l, i) => (
             <Link
-              key={l.href}
+              key={i}
               href={l.href}
               className="px-6 py-3.5 font-heading text-2xl text-foreground/80 hover:text-foreground"
             >
