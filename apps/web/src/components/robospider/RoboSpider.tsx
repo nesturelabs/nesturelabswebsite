@@ -2,28 +2,52 @@
 
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { createRig, type RigSnapshot } from "@/components/mascot/engine/rig";
 import { mkPath, type MascotPath } from "@/components/mascot/engine/path";
 import { prefersReducedMotion } from "@/components/mascot/engine/reducedMotion";
 import { RigGlowFilterDefs, RigSvg } from "@/components/mascot/svg/RigSvg";
 import { RobotEye } from "./RobotEye";
-import { clampToView, edgeTarget, followTarget, isDrag, panelPosition, type Box, type Pt } from "./motion";
+import {
+  clampToView,
+  edgeTarget,
+  followTarget,
+  isDrag,
+  panelPosition,
+  type Box,
+  type Pt,
+} from "./motion";
 import { modeAfterClose, modeOnOpen, type Mode } from "./modes";
 
 // Loaded on first open, like ChatWidget does, so pages where nobody chats don't pay for it.
-const ChatPanel = dynamic(() => import("@/components/chat/ChatPanel").then((m) => m.ChatPanel), { ssr: false });
-
+const ChatPanel = dynamic(
+  () => import("@/components/chat/ChatPanel").then((m) => m.ChatPanel),
+  { ssr: false },
+);
 
 const ROAM_SPEED = 90; // px/s
 const FOLLOW_SPEED = 160;
+const HOME_SPEED = 260; // hurrying back to the homepage nest, so it shares the screen with the trace spider only briefly
 const LEAD_IN = 90; // path segment behind the spider, so the gait carries on instead of snapping per move
 const HIT = 56; // hit box (px), centred on the body
 
 const view = () => ({ w: window.innerWidth, h: window.innerHeight });
 const rigScale = () => (window.innerWidth < 640 ? 0.26 : 0.32);
-const nestPoint = (): Pt => ({ x: window.innerWidth - 46, y: window.innerHeight - 172 });
-const panelSize = () => ({ w: Math.min(380, window.innerWidth - 40), h: Math.min(560, window.innerHeight - 230) });
+const nestPoint = (): Pt => ({
+  x: window.innerWidth - 46,
+  y: window.innerHeight - 172,
+});
+const panelSize = () => ({
+  w: Math.min(380, window.innerWidth - 40),
+  h: Math.min(560, window.innerHeight - 230),
+});
 
 /** Header and the WhatsApp / back-to-top stack: the spider never stops on top of them. */
 function noGoBoxes(): Box[] {
@@ -34,7 +58,13 @@ function noGoBoxes(): Box[] {
   return boxes;
 }
 
-export function RoboSpider({ companyName, greeting }: { companyName: string; greeting: string }) {
+export function RoboSpider({
+  companyName,
+  greeting,
+}: {
+  companyName: string;
+  greeting: string;
+}) {
   const pathname = usePathname();
   const onHome = pathname === "/";
 
@@ -76,7 +106,10 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
   /** Walk from where it stands to `to`, starting a short lead-in behind it along its current heading. */
   const walkTo = useCallback((to: Pt) => {
     const from = pos.current;
-    const back: [number, number] = [from.x - Math.cos(heading.current) * LEAD_IN, from.y - Math.sin(heading.current) * LEAD_IN];
+    const back: [number, number] = [
+      from.x - Math.cos(heading.current) * LEAD_IN,
+      from.y - Math.sin(heading.current) * LEAD_IN,
+    ];
     path.current = mkPath([back, [from.x, from.y], [to.x, to.y]]);
     d.current = LEAD_IN;
   }, []);
@@ -86,7 +119,9 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
     setFinePointer(window.matchMedia("(pointer: fine)").matches);
     const reduce = prefersReducedMotion();
     setStill(reduce);
-    pos.current = reduce ? { x: window.innerWidth - 60, y: window.innerHeight - 260 } : nestPoint();
+    pos.current = reduce
+      ? { x: window.innerWidth - 60, y: window.innerHeight - 260 }
+      : nestPoint();
     setReady(true);
   }, []);
 
@@ -105,7 +140,12 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
       if (entry.isIntersecting && m === "nest" && !chatOpenRef.current) {
         pos.current = nestPoint();
         setMode("roam");
-      } else if (!entry.isIntersecting && m !== "nest" && m !== "chat" && m !== "drag") {
+      } else if (
+        !entry.isIntersecting &&
+        m !== "nest" &&
+        m !== "chat" &&
+        m !== "drag"
+      ) {
         setMode("nest");
       }
     });
@@ -117,11 +157,15 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
   useEffect(() => {
     if (still) {
       setSnapshot(
-        rig.current.update(mkPath([[pos.current.x, pos.current.y]]), 0, { scale: rigScale(), moving: false, heading: Math.PI, snap: true }),
+        rig.current.update(mkPath([[pos.current.x, pos.current.y]]), 0, {
+          scale: rigScale(),
+          moving: false,
+          heading: Math.PI,
+          snap: true,
+        }),
       );
       return;
     }
-    if (mode === "nest") return;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -140,6 +184,18 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
         const end = path.current?.at(path.current.length);
         if (t && (!end || Math.hypot(end.x - t.x, end.y - t.y) > 40)) walkTo(t);
         if (!t) path.current = null;
+      } else if (m === "nest") {
+        // Homepage: sit small and still in the corner, waiting for a question. Walk back if it was out.
+        const home = nestPoint();
+        // Head straight home: drop any walk that doesn't end at the nest (e.g. a roam leg in progress).
+        const end = path.current?.at(path.current.length);
+        const headingHome =
+          end && Math.hypot(end.x - home.x, end.y - home.y) <= 3;
+        if (
+          !headingHome &&
+          Math.hypot(home.x - pos.current.x, home.y - pos.current.y) > 3
+        )
+          walkTo(home);
       } else if (m === "roam" && !path.current) {
         walkTo(edgeTarget(view(), noGoBoxes(), Math.random));
       } else if (m === "rest" && now > restUntil.current) {
@@ -149,8 +205,13 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
       // Advance along the path.
       const p = path.current;
       let moving = false;
-      if (p && (m === "roam" || m === "follow")) {
-        const speed = m === "follow" ? FOLLOW_SPEED : ROAM_SPEED;
+      if (p && (m === "roam" || m === "follow" || m === "nest")) {
+        const speed =
+          m === "follow"
+            ? FOLLOW_SPEED
+            : m === "nest"
+              ? HOME_SPEED
+              : ROAM_SPEED;
         d.current = Math.min(p.length, d.current + speed * dt);
         const at = p.at(d.current);
         pos.current = { x: at.x, y: at.y };
@@ -166,12 +227,21 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
       }
 
       // Standing still: face the cursor when it's near, and reach for it.
-      const near = m !== "drag" && c && Math.hypot(c.x - pos.current.x, c.y - pos.current.y) < 220 ? c : null;
-      if (!moving && near) heading.current = Math.atan2(near.y - pos.current.y, near.x - pos.current.x);
+      const near =
+        m !== "drag" &&
+        c &&
+        Math.hypot(c.x - pos.current.x, c.y - pos.current.y) < 220
+          ? c
+          : null;
+      if (!moving && near)
+        heading.current = Math.atan2(
+          near.y - pos.current.y,
+          near.x - pos.current.x,
+        );
       const here = moving && p ? p : mkPath([[pos.current.x, pos.current.y]]);
       setSnapshot(
         rig.current.update(here, moving ? d.current : 0, {
-          scale: rigScale(),
+          scale: rigScale() * (m === "nest" && !moving ? 0.75 : 1),
           moving,
           idle: !moving,
           heading: moving ? undefined : heading.current,
@@ -188,19 +258,21 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
       last = performance.now();
       raf = requestAnimationFrame(tick);
     };
-    const onVisibility = () => (document.hidden ? cancelAnimationFrame(raf) : start());
+    const onVisibility = () =>
+      document.hidden ? cancelAnimationFrame(raf) : start();
     start();
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [mode === "nest", still, walkTo, setMode]); // eslint-disable-line react-hooks/exhaustive-deps -- restart only when the loop's on/off state changes
+  }, [still, walkTo, setMode]);
 
   // Track the cursor; keep the spider on screen through resizes.
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType === "mouse" || press.current) cursor.current = { x: e.clientX, y: e.clientY };
+      if (e.pointerType === "mouse" || press.current)
+        cursor.current = { x: e.clientX, y: e.clientY };
     };
     const onLeave = () => {
       if (!press.current) cursor.current = null;
@@ -246,13 +318,13 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
 
   // Greeting bubble: once per visit, a few seconds after the spider first walks out.
   useEffect(() => {
-    if (mode === "nest" || sessionStorage.getItem("robospider-greeted")) return;
+    if (sessionStorage.getItem("robospider-greeted")) return;
     const show = setTimeout(() => {
       sessionStorage.setItem("robospider-greeted", "1");
       setBubble(true);
     }, 4000);
     return () => clearTimeout(show);
-  }, [mode === "nest"]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (!bubble) return;
     const hide = setTimeout(() => setBubble(false), 6000);
@@ -268,7 +340,13 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
   }
   function closeChat() {
     setChatOpen(false);
-    setMode(modeAfterClose({ onHome, footerOnScreen: footerOnScreen.current, following: followingRef.current }));
+    setMode(
+      modeAfterClose({
+        onHome,
+        footerOnScreen: footerOnScreen.current,
+        following: followingRef.current,
+      }),
+    );
   }
   function toggleChat() {
     if (chatOpen) closeChat();
@@ -277,7 +355,8 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
 
   // Click vs drag on the spider itself.
   function onPointerDown(e: ReactPointerEvent<HTMLButtonElement>) {
-    if (still) return;
+    // No dragging out of the homepage nest: that would put a walking spider beside the scroll-trace one.
+    if (still || modeRef.current === "nest") return;
     press.current = { start: { x: e.clientX, y: e.clientY }, dragging: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   }
@@ -316,76 +395,84 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
   closeRef.current = closeChat;
   const stableClose = useCallback(() => closeRef.current(), []);
   const panelEl = useMemo(
-    () => <ChatPanel companyName={companyName} hidden={!chatOpen} onClose={stableClose} />,
+    () => (
+      <ChatPanel
+        companyName={companyName}
+        hidden={!chatOpen}
+        onClose={stableClose}
+      />
+    ),
     [companyName, chatOpen, stableClose],
   );
 
   if (!ready) return null;
 
-  const spiderAt = mode === "nest" ? nestPoint() : pos.current;
+  const spiderAt = pos.current;
   const showPill = finePointer && chatOpen && !still && mode !== "nest";
   // The follow pill sits above the panel, so place the two as one block.
   const block = panelSize();
-  const panelAt = panelPosition(spiderAt, { w: block.w, h: block.h + (showPill ? 40 : 0) }, view());
+  const panelAt = panelPosition(
+    spiderAt,
+    { w: block.w, h: block.h + (showPill ? 40 : 0) },
+    view(),
+  );
   const label = chatOpen ? "Close chat" : "Chat with our AI assistant";
 
   return (
     <>
-      {mode === "nest" ? (
-        // Homepage, while the scroll-trace spider is on screen: wait in a plain round button.
-        <button
-          type="button"
-          aria-label={label}
-          aria-expanded={chatOpen}
-          onClick={toggleChat}
-          className="fixed bottom-[146px] right-5 z-50 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-accent text-white shadow-[0_0_24px_rgba(229,9,20,0.4)] transition-colors hover:bg-accent-bright"
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden="true">
-            <path d="M4 5h16v10H8l-4 4V5Z" strokeLinejoin="round" />
-          </svg>
-        </button>
-      ) : (
-        <>
-          <svg aria-hidden="true" className="pointer-events-none fixed inset-0 z-[45] h-full w-full overflow-visible">
-            <defs>
-              <RigGlowFilterDefs />
-            </defs>
-            {snapshot && (
-              <>
-                <RigSvg snapshot={snapshot} />
-                <RobotEye x={snapshot.body.x} y={snapshot.body.y} scale={snapshot.body.scale} mode={talking ? "talking" : "idle"} />
-              </>
-            )}
-          </svg>
-          <button
-            ref={button}
-            type="button"
-            aria-label={label}
-            aria-expanded={chatOpen}
-            onClick={() => {
-              if (suppressClick.current) {
-                suppressClick.current = false;
-                return;
-              }
-              toggleChat();
-            }}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-            className="fixed left-0 top-0 z-[45] cursor-grab touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent active:cursor-grabbing"
-            style={{ width: HIT, height: HIT, transform: `translate(${spiderAt.x - HIT / 2}px, ${spiderAt.y - HIT / 2}px)` }}
-          />
-        </>
-      )}
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[45] h-full w-full overflow-visible"
+      >
+        <defs>
+          <RigGlowFilterDefs />
+        </defs>
+        {snapshot && (
+          <>
+            <RigSvg snapshot={snapshot} />
+            <RobotEye
+              x={snapshot.body.x}
+              y={snapshot.body.y}
+              scale={snapshot.body.scale}
+              mode={talking ? "talking" : "idle"}
+            />
+          </>
+        )}
+      </svg>
+      <button
+        ref={button}
+        type="button"
+        aria-label={label}
+        aria-expanded={chatOpen}
+        onClick={() => {
+          if (suppressClick.current) {
+            suppressClick.current = false;
+            return;
+          }
+          toggleChat();
+        }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        className={`fixed left-0 top-0 z-[45] touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent ${mode === "nest" ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"}`}
+        style={{
+          width: HIT,
+          height: HIT,
+          transform: `translate(${spiderAt.x - HIT / 2}px, ${spiderAt.y - HIT / 2}px)`,
+        }}
+      />
 
-      {bubble && !chatOpen && mode !== "nest" && (
+      {bubble && !chatOpen && (
         <button
           type="button"
           onClick={openChat}
           className="fixed z-[60] max-w-[240px] rounded-2xl border border-border bg-[#0E0E0F]/95 px-4 py-3 text-left text-[13px] leading-snug text-foreground shadow-[0_0_24px_rgba(229,9,20,0.25)]"
           style={{
-            left: Math.max(12, Math.min(spiderAt.x - 250, window.innerWidth - 252)),
+            left: Math.max(
+              12,
+              Math.min(spiderAt.x - 250, window.innerWidth - 252),
+            ),
             top: Math.max(12, spiderAt.y - 90),
           }}
         >
@@ -397,7 +484,11 @@ export function RoboSpider({ companyName, greeting }: { companyName: string; gre
         <div
           ref={panelWrap}
           className="fixed z-[60]"
-          style={{ left: panelAt.x, top: panelAt.y, visibility: chatOpen ? "visible" : "hidden" }}
+          style={{
+            left: panelAt.x,
+            top: panelAt.y,
+            visibility: chatOpen ? "visible" : "hidden",
+          }}
         >
           {showPill && (
             <button

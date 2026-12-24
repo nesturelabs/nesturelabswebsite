@@ -1,6 +1,8 @@
 # Robot-spider chatbot — design
 
-Date: 25 Dec 2026 · Status: awaiting approval
+Date: 25 Dec 2026 · Status: approved, built
+
+> **Change after review (user request):** the homepage nest is no longer a round chat-icon button. The robot itself sits small and still in that spot, waiting to be clicked (no dragging out of the nest); walking around the rest of the site is unchanged. So the homepage now shows the trace spider and a *sitting* robot together — only one spider walks at a time.
 
 ## Intent
 
