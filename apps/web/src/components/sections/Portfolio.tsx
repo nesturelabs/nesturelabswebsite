@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import type { ProjectRecord } from "@nesturelabs/content";
+import type { ProjectRecord, SectionIntro } from "@nesturelabs/content";
 import { Reveal } from "@/components/ui/Reveal";
 import { CategoryArt } from "@/components/ui/CategoryArt";
 import type { SectionHeading } from "@/components/sections/heading";
@@ -20,9 +20,11 @@ const FILTERS = [
 
 export function Portfolio({
   projects,
+  intro,
   as: Heading = "h2",
 }: {
   projects: ProjectRecord[];
+  intro: SectionIntro;
   as?: SectionHeading;
 }) {
   const [filter, setFilter] = useState("all");
@@ -36,11 +38,12 @@ export function Portfolio({
           <div>
             <div className="flex items-center gap-2.5 font-mono text-[10.5px] tracking-[0.22em] text-accent">
               <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_#E50914]" />
-              SELECTED WORK
+              {intro.eyebrow}
             </div>
             <Heading className="mt-4 max-w-[20ch] font-heading text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] lg:text-[50px]">
-              Built to carry weight.
+              {intro.headline}
             </Heading>
+            {intro.subcopy && <p className="mt-4 max-w-[56ch] text-base leading-[1.7] text-muted">{intro.subcopy}</p>}
           </div>
           <Link href="/contact" className="whitespace-nowrap text-sm text-accent hover:text-accent-bright">
             View all work →

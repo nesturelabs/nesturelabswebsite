@@ -13,6 +13,7 @@ export function WhyUs({
   content: SiteContent;
   as?: SectionHeading;
 }) {
+  const intro = content.sections.whyUs;
   return (
     <section id="why" className="relative mx-auto max-w-[1440px] overflow-hidden px-5 py-20 sm:px-10 lg:px-20">
       <div
@@ -22,15 +23,12 @@ export function WhyUs({
       <Reveal>
         <div className="flex items-center gap-2.5 font-mono text-[10.5px] tracking-[0.22em] text-accent">
           <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_#E50914]" />
-          WHY CHOOSE NESTURE LABS
+          {intro.eyebrow}
         </div>
         <Heading className="mt-4 max-w-[24ch] font-heading text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] lg:text-[50px]">
-          One team wired into every layer.
+          {intro.headline}
         </Heading>
-        <p className="mt-4 max-w-[56ch] text-base leading-[1.7] text-muted">
-          No handovers between agencies or freelancers — the people who design it are the people who ship and support
-          it.
-        </p>
+        {intro.subcopy && <p className="mt-4 max-w-[56ch] text-base leading-[1.7] text-muted">{intro.subcopy}</p>}
       </Reveal>
       <RevealGroup id="why-cards" className="mt-16 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" stagger={0.06}>
         {content.whyCards.map((c, i) => (

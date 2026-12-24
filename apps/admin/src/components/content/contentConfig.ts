@@ -12,6 +12,7 @@ export const SECTIONS: { key: keyof SiteContent; title: string; description?: st
   { key: "pillars", title: "Hero pillars", description: "The four cards directly under the hero." },
   { key: "howWeThink", title: "How we think", description: "The web-weaving section and its step list." },
   { key: "problemsIntro", title: "Problems we solve", description: "Intro copy above the cocoon grid." },
+  { key: "sections", title: "Section intros", description: "Eyebrow, heading and intro above every other section, here and on the standalone pages. Leave the intro empty to hide it." },
   { key: "services", title: "Services", description: "Drives the homepage, /services, and every /services/[slug] page." },
   { key: "whyCards", title: "Why us", description: "Also shown on /about." },
   { key: "process", title: "Process", description: "Also shown on /about and /services." },
@@ -29,13 +30,13 @@ export const SECTIONS: { key: keyof SiteContent; title: string; description?: st
  * back to a label derived from the key and a single-line input.
  */
 export const FIELDS: Record<string, { label?: string; multiline?: boolean; help?: string }> = {
+  // `*.key` applies to that key under any parent; an exact path still wins.
+  "*.subcopy": { multiline: true },
+  "sections.faq": { label: "FAQ" },
   "hero.typedWords": { label: "Typed words", help: "Cycled one at a time after the headline." },
-  "hero.subcopy": { multiline: true },
   "hero.primaryCta": { label: "Primary button" },
   "hero.secondaryCta": { label: "Secondary button" },
-  "howWeThink.subcopy": { multiline: true },
   "howWeThink.steps": { help: "The numbered list beside the web." },
-  "problemsIntro.subcopy": { multiline: true },
   "pillars.description": { multiline: true },
   "pillars.icon": { help: "Icon key — must match one the site knows how to render." },
   "services.index": { label: "Number", help: "Shown as the card's index, e.g. 01." },
@@ -48,13 +49,17 @@ export const FIELDS: Record<string, { label?: string; multiline?: boolean; help?
   "techStack.short": { label: "Short label", help: "Used where space is tight." },
   "blogPosts.excerpt": { multiline: true },
   "blogPosts.readTime": { label: "Read time" },
-  "cta.subcopy": { multiline: true },
   "cta.primaryCta": { label: "Primary button" },
   "cta.secondaryCta": { label: "Secondary button" },
   "cta.badges": { help: "Reassurance chips under the buttons." },
   "company.whatsapp": { label: "WhatsApp" },
   "company.social.x": { label: "X" },
 };
+
+/** Exact path first, then a `*.key` wildcard on the last segment. */
+export function fieldConfig(path: string) {
+  return FIELDS[path] ?? FIELDS[`*.${path.slice(path.lastIndexOf(".") + 1)}`];
+}
 
 /** Which field identifies an item in a collapsed list row. */
 const TITLE_FIELDS = ["title", "label", "headline", "question", "name"];
@@ -73,7 +78,7 @@ export function itemSummary(item: unknown, index: number): string {
 
 /** "readTime" -> "Read time", "typedWords" -> "Typed words". */
 export function labelFor(path: string, key: string): string {
-  const override = FIELDS[path]?.label;
+  const override = fieldConfig(path)?.label;
   if (override) return override;
   const spaced = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
   return spaced.charAt(0).toUpperCase() + spaced.slice(1).toLowerCase();

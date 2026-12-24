@@ -5,17 +5,19 @@ import { Counter } from "@/components/ui/Counter";
 const CLIENTS = ["CLIENT A", "CLIENT B", "CLIENT C", "CLIENT D", "CLIENT E", "CLIENT F", "CLIENT G"];
 
 export function Trusted({ content }: { content: SiteContent }) {
+  const intro = content.sections.trusted;
   return (
     <section id="trusted" className="border-y border-border bg-[#0E0E0F]/40 py-16">
       <div className="mx-auto max-w-[1440px] px-5 sm:px-10 lg:px-20">
         <Reveal>
           <div className="flex items-center gap-2.5 font-mono text-[10.5px] tracking-[0.22em] text-accent">
             <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_#E50914]" />
-            TRUSTED IN THE GLOBAL SECTOR
+            {intro.eyebrow}
           </div>
           <h2 className="mt-4 max-w-[24ch] font-heading text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] lg:text-[40px]">
-            Teams in Colombo and beyond ship on our stack.
+            {intro.headline}
           </h2>
+          {intro.subcopy && <p className="mt-4 max-w-[56ch] text-base leading-[1.7] text-muted">{intro.subcopy}</p>}
         </Reveal>
       </div>
       <div

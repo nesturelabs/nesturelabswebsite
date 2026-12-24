@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import type { TestimonialRecord } from "@nesturelabs/content";
+import type { TestimonialRecord, SectionIntro } from "@nesturelabs/content";
 import { Reveal, RevealGroup, revealItem } from "@/components/ui/Reveal";
 
 function Stars({ count }: { count: number }) {
@@ -17,7 +17,7 @@ function Stars({ count }: { count: number }) {
   );
 }
 
-export function Testimonials({ testimonials }: { testimonials: TestimonialRecord[] }) {
+export function Testimonials({ testimonials, intro }: { testimonials: TestimonialRecord[]; intro: SectionIntro }) {
   const [active, setActive] = useState(0);
   if (testimonials.length === 0) return null;
 
@@ -26,11 +26,12 @@ export function Testimonials({ testimonials }: { testimonials: TestimonialRecord
       <Reveal>
         <div className="flex items-center gap-2.5 font-mono text-[10.5px] tracking-[0.22em] text-accent">
           <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_#E50914]" />
-          WHAT OUR CLIENTS SAY
+          {intro.eyebrow}
         </div>
         <h2 className="mt-4 max-w-[22ch] font-heading text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] lg:text-[50px]">
-          Reviewed by the people we shipped for.
+          {intro.headline}
         </h2>
+        {intro.subcopy && <p className="mt-4 max-w-[56ch] text-base leading-[1.7] text-muted">{intro.subcopy}</p>}
       </Reveal>
       <RevealGroup id="testimonials-grid" className="mt-20 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" stagger={0.08}>
         {testimonials.map((t, i) => (

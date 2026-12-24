@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button, Input, Textarea, FieldLabel } from "@nesturelabs/ui";
-import { FIELDS, itemSummary, labelFor, newItemFor } from "./contentConfig";
+import { fieldConfig, itemSummary, labelFor, newItemFor } from "./contentConfig";
 
 /**
  * A generic editor for the site-content JSON. Every leaf in `siteContentSchema`
@@ -24,7 +24,7 @@ export function ValueEditor({
   onChange: (next: unknown) => void;
 }) {
   if (typeof value === "string") {
-    const config = FIELDS[path];
+    const config = fieldConfig(path);
     return (
       <>
         {config?.multiline ? (
@@ -99,7 +99,7 @@ function ListEditor({
     onChange(next);
   };
 
-  const config = FIELDS[path];
+  const config = fieldConfig(path);
 
   return (
     <div className="flex flex-col gap-2">

@@ -1,4 +1,4 @@
-import type { SiteContent, ProjectRecord } from "./types";
+import { DEFAULT_SECTION_INTROS, type SiteContent, type ProjectRecord } from "./types";
 
 export const defaultSiteContent: SiteContent = {
   hero: {
@@ -22,6 +22,7 @@ export const defaultSiteContent: SiteContent = {
     headline: "Every problem, wrapped and turned into a service.",
     subcopy: "Eight disciplines, one team. We bind the problem, then ship the thing that replaces it.",
   },
+  sections: DEFAULT_SECTION_INTROS,
   pillars: [
     {
       title: "Web App Development",

@@ -48,6 +48,64 @@ export const problemsIntroSchema = z.object({
     .default("Eight disciplines, one team. We bind the problem, then ship the thing that replaces it."),
 });
 
+/** The eyebrow, heading and intro above a section. An empty subcopy renders no intro paragraph. */
+export const sectionIntroSchema = z.object({
+  eyebrow: z.string(),
+  headline: z.string(),
+  subcopy: z.string(),
+});
+export type SectionIntro = z.infer<typeof sectionIntroSchema>;
+
+/**
+ * The shipped copy for each section intro. It's also what fills in any intro
+ * missing from content saved before these became editable, so one copy here
+ * serves both the static fallback and old database rows.
+ */
+export const DEFAULT_SECTION_INTROS = {
+  services: {
+    eyebrow: "OUR SERVICES",
+    headline: "Our Services Tailored for Your Success",
+    subcopy: "Comprehensive technology solutions designed to accelerate your digital transformation.",
+  },
+  trusted: { eyebrow: "TRUSTED IN THE GLOBAL SECTOR", headline: "Teams in Colombo and beyond ship on our stack.", subcopy: "" },
+  whyUs: {
+    eyebrow: "WHY CHOOSE NESTURE LABS",
+    headline: "One team wired into every layer.",
+    subcopy:
+      "No handovers between agencies or freelancers — the people who design it are the people who ship and support it.",
+  },
+  process: {
+    eyebrow: "HOW WE WORK",
+    headline: "Six steps, no surprises.",
+    subcopy: "Every engagement runs the same rail end to end, so you always know what is happening and what comes next.",
+  },
+  portfolio: { eyebrow: "SELECTED WORK", headline: "Built to carry weight.", subcopy: "" },
+  testimonials: { eyebrow: "WHAT OUR CLIENTS SAY", headline: "Reviewed by the people we shipped for.", subcopy: "" },
+  techStack: { eyebrow: "OUR TECH STACK", headline: "Chips we solder on.", subcopy: "" },
+  blog: {
+    eyebrow: "FROM THE BLOG",
+    headline: "Field notes from the build.",
+    subcopy: "Short, practical write-ups from inside real engagements — no thought-leadership filler.",
+  },
+  faq: { eyebrow: "FAQ", headline: "Answers before you ask.", subcopy: "" },
+} satisfies Record<string, SectionIntro>;
+
+const intro = (fallback: SectionIntro) => sectionIntroSchema.default(fallback);
+
+export const sectionIntrosSchema = z
+  .object({
+    services: intro(DEFAULT_SECTION_INTROS.services),
+    trusted: intro(DEFAULT_SECTION_INTROS.trusted),
+    whyUs: intro(DEFAULT_SECTION_INTROS.whyUs),
+    process: intro(DEFAULT_SECTION_INTROS.process),
+    portfolio: intro(DEFAULT_SECTION_INTROS.portfolio),
+    testimonials: intro(DEFAULT_SECTION_INTROS.testimonials),
+    techStack: intro(DEFAULT_SECTION_INTROS.techStack),
+    blog: intro(DEFAULT_SECTION_INTROS.blog),
+    faq: intro(DEFAULT_SECTION_INTROS.faq),
+  })
+  .default({});
+
 export const whyCardSchema = z.object({
   title: z.string(),
   description: z.string(),
@@ -99,6 +157,7 @@ export const siteContentSchema = z.object({
   pillars: z.array(pillarSchema),
   howWeThink: howWeThinkSchema.default({}),
   problemsIntro: problemsIntroSchema.default({}),
+  sections: sectionIntrosSchema,
   trustedStats: z.array(statSchema),
   resultStats: z.array(statSchema),
   services: z.array(serviceSchema),

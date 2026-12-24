@@ -36,11 +36,11 @@ export default async function Home() {
       <WhyUs content={content} />
       <Process content={content} />
       <Results content={content} />
-      <Portfolio projects={projects} />
-      <Testimonials testimonials={testimonials} />
+      <Portfolio projects={projects} intro={content.sections.portfolio} />
+      <Testimonials testimonials={testimonials} intro={content.sections.testimonials} />
       <TechStack content={content} />
       <Blog content={content} />
-      <Faq faqs={faqs} />
+      <Faq faqs={faqs} intro={content.sections.faq} />
       <Cta content={content} />
     </main>
   );
