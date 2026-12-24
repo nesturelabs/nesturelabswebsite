@@ -1,8 +1,10 @@
 import "server-only";
 import { cache } from "react";
-import { defaultSiteContent, defaultProjects, siteContentSchema, type SiteContent, type ProjectRecord, type TestimonialRecord, type FaqRecord } from "@nesturelabs/content";
+import { defaultSiteContent, defaultProjects, defaultBlogPosts, siteContentSchema, type SiteContent, type ProjectRecord, type TestimonialRecord, type FaqRecord, type BlogPostRecord } from "@nesturelabs/content";
 import {
+  getPublishedBlogPost,
   getPublishedSiteContent,
+  listPublishedBlogPosts,
   listPublishedFaqs,
   listPublishedProjects,
   listPublishedTestimonials,
@@ -83,3 +85,16 @@ export const getFaqs = cache(async (): Promise<FaqRecord[]> => {
     defaultSiteContent.faq.map((f, i) => ({ id: String(i), order: i, published: true, ...f })),
   );
 });
+
+export const getBlogPosts = cache(async (): Promise<BlogPostRecord[]> => {
+  return safe<BlogPostRecord[]>(listPublishedBlogPosts, defaultBlogPosts);
+});
+
+/** A published post by slug. Falls back to the default posts, so /blog/[slug] works when the database doesn't. */
+export const getBlogPost = cache(async (slug: string): Promise<BlogPostRecord | null> => {
+  return safe<BlogPostRecord | null>(
+    () => getPublishedBlogPost(slug),
+    defaultBlogPosts.find((p) => p.slug === slug) ?? null,
+  );
+});
+

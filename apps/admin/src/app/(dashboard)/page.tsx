@@ -3,8 +3,9 @@ import { Card } from "@nesturelabs/ui";
 import Link from "next/link";
 
 export default async function DashboardHome() {
-  const [projects, testimonials, faqs, messages] = await Promise.all([
+  const [projects, posts, testimonials, faqs, messages] = await Promise.all([
     db.countProjects(),
+    db.countBlogPosts(),
     db.countTestimonials(),
     db.countFaqs(),
     db.countContactSubmissions(),
@@ -12,6 +13,7 @@ export default async function DashboardHome() {
 
   const tiles = [
     { label: "Portfolio projects", value: projects, href: "/projects" },
+    { label: "Blog posts", value: posts, href: "/blog" },
     { label: "Testimonials", value: testimonials, href: "/testimonials" },
     { label: "FAQ entries", value: faqs, href: "/faq" },
     { label: "Contact messages", value: messages, href: "/messages" },
@@ -21,7 +23,7 @@ export default async function DashboardHome() {
     <div>
       <h1 className="mb-1 text-2xl font-semibold">Overview</h1>
       <p className="mb-8 text-sm text-muted">Everything editable here publishes straight to the live site.</p>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         {tiles.map((t) => (
           <Link key={t.href} href={t.href}>
             <Card className="transition-colors hover:border-accent">

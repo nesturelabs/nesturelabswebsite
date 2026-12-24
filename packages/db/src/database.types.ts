@@ -90,6 +90,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      blog_posts: {
+        Row: {
+          id: string;
+          slug: string;
+          title: string;
+          category: string;
+          excerpt: string;
+          body: string;
+          cover_image_url: string | null;
+          published_on: string;
+          published: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          title: string;
+          category?: string;
+          excerpt?: string;
+          body?: string;
+          cover_image_url?: string | null;
+          published_on?: string;
+          published?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          slug?: string;
+          title?: string;
+          category?: string;
+          excerpt?: string;
+          body?: string;
+          cover_image_url?: string | null;
+          published_on?: string;
+          published?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       projects: {
         Row: {
           id: string;

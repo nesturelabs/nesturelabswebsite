@@ -4,10 +4,12 @@
 import { fail, getAdminClient } from "./client";
 import type { Json } from "./database.types";
 import {
+  blogPostRow,
   faqRow,
   projectRow,
   testimonialRow,
   toAdminUser,
+  toBlogPost,
   toContactSubmission,
   toFaqItem,
   toProject,
@@ -15,6 +17,8 @@ import {
 } from "./records";
 import type {
   AdminUser,
+  BlogPost,
+  BlogPostInput,
   ContactSubmission,
   FaqInput,
   FaqItem,
@@ -24,7 +28,7 @@ import type {
   TestimonialInput,
 } from "./records";
 
-type CountedTable = "projects" | "testimonials" | "faq_items" | "contact_submissions";
+type CountedTable = "projects" | "testimonials" | "faq_items" | "contact_submissions" | "blog_posts";
 
 async function count(table: CountedTable): Promise<number> {
   const { count: total, error } = await getAdminClient().from(table).select("*", { count: "exact", head: true });
@@ -88,6 +92,50 @@ export async function deleteProject(id: string): Promise<void> {
 }
 
 export const countProjects = () => count("projects");
+
+// --- Blog posts ----------------------------------------------------------
+
+/** Postgres unique_violation: the only unique column an editor can collide on is the slug. */
+function blogWriteError(context: string, error: { code?: string; message: string }): never {
+  if (error.code === "23505") throw new Error("Another post already uses that slug — choose a different one.");
+  fail(context, error);
+}
+
+export async function listBlogPosts(): Promise<BlogPost[]> {
+  const { data, error } = await getAdminClient()
+    .from("blog_posts")
+    .select("*")
+    .order("published_on", { ascending: false })
+    .order("created_at", { ascending: false });
+  if (error) fail("blog posts", error);
+  return data.map(toBlogPost);
+}
+
+export async function getBlogPost(id: string): Promise<BlogPost | null> {
+  const { data, error } = await getAdminClient().from("blog_posts").select("*").eq("id", id).maybeSingle();
+  if (error) {
+    if (isInvalidId(error)) return null;
+    fail("blog post", error);
+  }
+  return data ? toBlogPost(data) : null;
+}
+
+export async function createBlogPost(input: BlogPostInput): Promise<void> {
+  const { error } = await getAdminClient().from("blog_posts").insert(blogPostRow(input));
+  if (error) blogWriteError("create blog post", error);
+}
+
+export async function updateBlogPost(id: string, input: BlogPostInput): Promise<void> {
+  const { error } = await getAdminClient().from("blog_posts").update(blogPostRow(input)).eq("id", id);
+  if (error) blogWriteError("update blog post", error);
+}
+
+export async function deleteBlogPost(id: string): Promise<void> {
+  const { error } = await getAdminClient().from("blog_posts").delete().eq("id", id);
+  if (error) fail("delete blog post", error);
+}
+
+export const countBlogPosts = () => count("blog_posts");
 
 // --- Testimonials --------------------------------------------------------
 

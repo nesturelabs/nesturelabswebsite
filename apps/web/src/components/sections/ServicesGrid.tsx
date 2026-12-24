@@ -4,7 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ServiceIcon } from "@/components/ui/icons";
 import { RevealGroup, revealItem } from "@/components/ui/Reveal";
-import { slugify } from "@/lib/slug";
+import { slugify } from "@nesturelabs/content";
 import type { SiteContent } from "@nesturelabs/content";
 
 export function ServicesGrid({ services }: { services: SiteContent["services"] }) {

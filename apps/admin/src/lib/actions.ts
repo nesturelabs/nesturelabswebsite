@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
-import { siteContentSchema } from "@nesturelabs/content";
+import { siteContentSchema, slugify } from "@nesturelabs/content";
 import * as db from "@nesturelabs/db/admin";
 import { auth } from "@/auth";
 import { checkNewPassword } from "@/lib/password";
@@ -149,4 +149,52 @@ export async function changePassword(_prev: PasswordState, formData: FormData): 
     return { error: "Couldn't update your password right now. Try again in a moment." };
   }
   return { ok: true };
+}
+
+const blogPostSchema = z.object({
+  title: z.string().trim().min(1, "Give the post a title."),
+  slug: z.string().trim(),
+  category: z.enum(["web", "mobile", "ai", "cloud"]),
+  excerpt: z.string().trim(),
+  body: z.string(),
+  coverImageUrl: z.string().trim().optional(),
+  publishedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a publish date."),
+});
+
+/** On failure the submitted values come back too: React resets a form's fields once its action returns, so they're needed to put the editor's text back. */
+export type BlogFormState = { error: string; values: Record<string, string> } | undefined;
+
+/** Returns an error instead of throwing: a taken slug or a missing title is an editing mistake, shown inline. */
+export async function saveBlogPost(id: string | null, _prev: BlogFormState, formData: FormData): Promise<BlogFormState> {
+  const values = Object.fromEntries([...formData.entries()].map(([k, v]) => [k, String(v)]));
+  const fail = (error: string): BlogFormState => ({ error, values });
+
+  // Not requireAuth(): throwing would swap the form for an error page and lose a
+  // post someone may have spent an hour writing.
+  if (!(await auth())?.user) return fail("Your session has expired. Sign in again in another tab, then save.");
+  const parsed = blogPostSchema.safeParse(values);
+  if (!parsed.success) return fail(parsed.error.issues[0].message);
+
+  // A blank slug is derived from the title; a typed one is normalised the same way.
+  const slug = slugify(parsed.data.slug || parsed.data.title);
+  if (!slug) return fail("The slug needs at least one letter or number.");
+
+  const input = { ...parsed.data, slug, published: values.published === "on" };
+  try {
+    if (id) {
+      await db.updateBlogPost(id, input);
+    } else {
+      await db.createBlogPost(input);
+    }
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : "Couldn't save the post. Try again.");
+  }
+  revalidatePath("/blog");
+  redirect("/blog");
+}
+
+export async function deleteBlogPost(id: string) {
+  await requireAuth();
+  await db.deleteBlogPost(id);
+  revalidatePath("/blog");
 }

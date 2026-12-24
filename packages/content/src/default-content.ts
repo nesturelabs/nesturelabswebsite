@@ -1,4 +1,4 @@
-import { DEFAULT_FOOTER, DEFAULT_NAV, DEFAULT_SECTION_INTROS, DEFAULT_SEO, type SiteContent, type ProjectRecord } from "./types";
+import { DEFAULT_FOOTER, DEFAULT_NAV, DEFAULT_SECTION_INTROS, DEFAULT_SEO, type BlogPostRecord, type SiteContent, type ProjectRecord } from "./types";
 
 export const defaultSiteContent: SiteContent = {
   hero: {
@@ -156,29 +156,6 @@ export const defaultSiteContent: SiteContent = {
     { label: "Kubernetes", short: "K8", category: "CLOUD" },
     { label: "Firebase", short: "Fb", category: "BACKEND" },
   ],
-  blogPosts: [
-    {
-      category: "web",
-      title: "Core Web Vitals in 2026: what still moves the needle",
-      excerpt: "A practical checklist for LCP, INP and CLS that holds up under real traffic, not just lab scores.",
-      date: "2026-09-12",
-      readTime: "6 min read",
-    },
-    {
-      category: "ai",
-      title: "RAG vs fine-tuning: how we actually decide",
-      excerpt: "The questions we ask before reaching for either approach, with examples from recent client builds.",
-      date: "2026-08-28",
-      readTime: "8 min read",
-    },
-    {
-      category: "mobile",
-      title: "Shipping mobile releases without the App Store review panic",
-      excerpt: "A release checklist that keeps Flutter and React Native apps out of rejection purgatory.",
-      date: "2026-08-05",
-      readTime: "5 min read",
-    },
-  ],
   cta: {
     headline: "Let's Build the Future Together",
     subcopy:
@@ -309,5 +286,88 @@ export const defaultProjects: ProjectRecord[] = [
     liveUrl: null,
     order: 5,
     published: true,
+  },
+];
+
+/** Shown when the blog_posts table can't be read. Slugs follow the same rule the migration uses. */
+export const defaultBlogPosts: BlogPostRecord[] = [
+  {
+    id: "default-cwv-2026",
+    slug: "core-web-vitals-in-2026-what-still-moves-the-needle",
+    category: "web",
+    title: "Core Web Vitals in 2026: what still moves the needle",
+    excerpt: "A practical checklist for LCP, INP and CLS that holds up under real traffic, not just lab scores.",
+    publishedOn: "2026-09-12",
+    body: `Lab scores are easy to game and easy to lose. What matters is the field data your real visitors generate, and that is where most of our performance work starts.
+
+## Largest Contentful Paint
+
+Find the element that actually is the LCP on your key templates — it is rarely what people assume. Then make sure nothing stands between the browser and that element:
+
+- Serve the hero image from the same origin, in a modern format, at the size it renders.
+- Preload it, and never lazy-load anything above the fold.
+- Keep server response time under 200ms; a slow TTFB caps everything after it.
+
+## Interaction to Next Paint
+
+INP punishes long tasks on the main thread. Break up heavy work, defer third-party scripts until after the page is interactive, and audit every analytics and chat widget you load.
+
+## Cumulative Layout Shift
+
+Reserve space for anything that arrives late: images, embeds, ads, cookie banners and web fonts. Most CLS we fix is a missing width and height.
+
+Measure in the field, fix the template that hurts the most users, and repeat.`,
+  },
+  {
+    id: "default-rag-vs-finetuning",
+    slug: "rag-vs-fine-tuning-how-we-actually-decide",
+    category: "ai",
+    title: "RAG vs fine-tuning: how we actually decide",
+    excerpt: "The questions we ask before reaching for either approach, with examples from recent client builds.",
+    publishedOn: "2026-08-28",
+    body: `Most teams ask which approach is better. The useful question is what problem you actually have.
+
+## Start with retrieval
+
+If the model needs to know things — your products, policies, tickets, documents — retrieval is almost always the first answer. It keeps knowledge current without retraining, it lets you cite sources, and it is far cheaper to iterate on.
+
+## Reach for fine-tuning when behaviour is the problem
+
+Fine-tuning earns its cost when the model knows enough but behaves wrong: the wrong tone, an output format it keeps breaking, or a narrow task where a smaller tuned model beats a larger general one on latency and price.
+
+## The questions we ask
+
+- Does the answer depend on information that changes? Use retrieval.
+- Do you need to show where an answer came from? Use retrieval.
+- Is the failure about style or format, not facts? Consider fine-tuning.
+- Have you exhausted prompting and examples first? Do that before either.
+
+In practice, most production systems we ship use retrieval, careful prompting, and evaluation — and only occasionally a fine-tuned model on top.`,
+  },
+  {
+    id: "default-mobile-release",
+    slug: "shipping-mobile-releases-without-the-app-store-review-panic",
+    category: "mobile",
+    title: "Shipping mobile releases without the App Store review panic",
+    excerpt: "A release checklist that keeps Flutter and React Native apps out of rejection purgatory.",
+    publishedOn: "2026-08-05",
+    body: `A rejected build two days before a launch is avoidable. Almost every rejection we see traces back to a handful of repeat causes.
+
+## Before you submit
+
+- Give reviewers a working demo account, and check it still works the day you submit.
+- Make sure every permission prompt explains why you need it, in plain language.
+- Remove placeholder content, broken links and test screens.
+- Confirm any in-app purchase flows use the platform's own billing where required.
+
+## Ship behind flags
+
+Release the binary with new features switched off, then turn them on remotely once it is live. A review then only ever sees a stable build, and you decide when users see the change.
+
+## Stage the rollout
+
+Use phased releases. Watch crash rates and key flows for the first few percent of users before going wide, and keep the previous build ready to resume.
+
+With a checklist and flags, release day becomes a non-event — which is exactly what it should be.`,
   },
 ];

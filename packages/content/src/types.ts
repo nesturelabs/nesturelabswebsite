@@ -229,14 +229,6 @@ export const ctaSchema = z.object({
   badges: z.array(z.string()),
 });
 
-export const blogPostSchema = z.object({
-  category: z.string(),
-  title: z.string(),
-  excerpt: z.string(),
-  date: z.string(),
-  readTime: z.string(),
-});
-
 export const companySchema = z.object({
   name: z.string(),
   tagline: z.string(),
@@ -266,7 +258,6 @@ export const siteContentSchema = z.object({
   whyCards: z.array(whyCardSchema),
   process: z.array(processStepSchema),
   techStack: z.array(techChipSchema),
-  blogPosts: z.array(blogPostSchema),
   cta: ctaSchema,
   company: companySchema,
   faq: z.array(z.object({ question: z.string(), answer: z.string() })),
@@ -278,6 +269,19 @@ export type HowWeThink = z.infer<typeof howWeThinkSchema>;
 export type ProblemsIntro = z.infer<typeof problemsIntroSchema>;
 export type Service = z.infer<typeof serviceSchema>;
 export type Stat = z.infer<typeof statSchema>;
+
+/** A blog post as the website renders it. Posts live in their own table; `body` is markdown. */
+export type BlogPostRecord = {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  excerpt: string;
+  body: string;
+  coverImageUrl?: string | null;
+  /** YYYY-MM-DD */
+  publishedOn: string;
+};
 
 export type ProjectRecord = {
   id: string;

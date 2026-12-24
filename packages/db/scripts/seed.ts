@@ -1,14 +1,14 @@
 // Seeds a fresh Supabase project: the first admin login plus the default site
-// content, projects and FAQ from packages/content. Never overwrites content
+// content, projects, FAQ and blog posts from packages/content. Never overwrites content
 // that already exists, so it's safe to re-run (re-running with a new
 // ADMIN_PASSWORD resets that admin's password).
 //
 //   npm run db:seed        (reads packages/db/.env.local, then .env)
 import bcrypt from "bcryptjs";
-import { defaultProjects, defaultSiteContent } from "@nesturelabs/content";
+import { defaultBlogPosts, defaultProjects, defaultSiteContent } from "@nesturelabs/content";
 import { getAdminClient } from "../src/client";
 import { upsertAdminUser } from "../src/admin";
-import { faqRow, projectRow } from "../src/records";
+import { blogPostRow, faqRow, projectRow } from "../src/records";
 
 for (const file of [".env.local", ".env"]) {
   try {
@@ -20,7 +20,7 @@ for (const file of [".env.local", ".env"]) {
 
 const MIN_PASSWORD_LENGTH = 12;
 
-async function isEmpty(table: "projects" | "faq_items"): Promise<boolean> {
+async function isEmpty(table: "projects" | "faq_items" | "blog_posts"): Promise<boolean> {
   const { count, error } = await getAdminClient().from(table).select("*", { count: "exact", head: true });
   if (error) throw new Error(`${table}: ${error.message}`);
   if (count === null) throw new Error(`${table}: table not found (apply supabase/migrations first)`);
@@ -63,6 +63,13 @@ async function main() {
     const { error } = await db.from("faq_items").insert(rows);
     if (error) throw new Error(`faq_items: ${error.message}`);
     console.log(`✓ ${rows.length} FAQ entries`);
+  }
+
+  if (await isEmpty("blog_posts")) {
+    const rows = defaultBlogPosts.map((p) => blogPostRow({ ...p, published: true }));
+    const { error } = await db.from("blog_posts").insert(rows);
+    if (error) throw new Error(`blog_posts: ${error.message}`);
+    console.log(`✓ ${rows.length} starter blog posts`);
   }
 
   console.log("Seed complete.");

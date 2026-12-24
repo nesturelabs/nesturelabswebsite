@@ -1,13 +1,15 @@
-import type { SiteContent } from "@nesturelabs/content";
+import type { BlogPostRecord, SiteContent } from "@nesturelabs/content";
 import { Reveal } from "@/components/ui/Reveal";
 import type { SectionHeading } from "@/components/sections/heading";
 import { BlogGrid } from "@/components/sections/BlogGrid";
 
 export function Blog({
   content,
+  posts,
   as: Heading = "h2",
 }: {
   content: SiteContent;
+  posts: BlogPostRecord[];
   as?: SectionHeading;
 }) {
   const intro = content.sections.blog;
@@ -23,7 +25,7 @@ export function Blog({
         </Heading>
         {intro.subcopy && <p className="mt-4 max-w-[56ch] text-base leading-[1.7] text-muted">{intro.subcopy}</p>}
       </Reveal>
-      <BlogGrid posts={content.blogPosts} />
+      <BlogGrid posts={posts} />
     </section>
   );
 }

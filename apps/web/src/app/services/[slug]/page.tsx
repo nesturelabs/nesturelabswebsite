@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Service } from "@nesturelabs/content";
 import { getSiteContent, getProjects } from "@/lib/data";
-import { slugify } from "@/lib/slug";
+import { slugify } from "@nesturelabs/content";
 import { Reveal } from "@/components/ui/Reveal";
 import { ServiceIcon } from "@/components/ui/icons";
 import { CategoryArt } from "@/components/ui/CategoryArt";

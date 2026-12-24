@@ -36,6 +36,32 @@ export interface ProjectInput {
   published: boolean;
 }
 
+export interface BlogPost {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  excerpt: string;
+  body: string;
+  coverImageUrl: string | null;
+  /** YYYY-MM-DD, as stored — a calendar date with no time zone to shift it. */
+  publishedOn: string;
+  published: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface BlogPostInput {
+  slug: string;
+  title: string;
+  category: string;
+  excerpt: string;
+  body: string;
+  coverImageUrl?: string | null;
+  publishedOn: string;
+  published: boolean;
+}
+
 export interface Testimonial {
   id: string;
   quote: string;
@@ -137,6 +163,35 @@ export function projectRow(i: ProjectInput): Insert<"projects"> {
     image_url: optional(i.imageUrl),
     live_url: optional(i.liveUrl),
     sort_order: i.order,
+    published: i.published,
+  };
+}
+
+export function toBlogPost(r: Row<"blog_posts">): BlogPost {
+  return {
+    id: r.id,
+    slug: r.slug,
+    title: r.title,
+    category: r.category,
+    excerpt: r.excerpt,
+    body: r.body,
+    coverImageUrl: r.cover_image_url,
+    publishedOn: r.published_on,
+    published: r.published,
+    createdAt: new Date(r.created_at),
+    updatedAt: new Date(r.updated_at),
+  };
+}
+
+export function blogPostRow(i: BlogPostInput): Insert<"blog_posts"> {
+  return {
+    slug: i.slug,
+    title: i.title,
+    category: i.category,
+    excerpt: i.excerpt,
+    body: i.body,
+    cover_image_url: optional(i.coverImageUrl),
+    published_on: i.publishedOn,
     published: i.published,
   };
 }

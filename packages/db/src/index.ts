@@ -2,11 +2,13 @@
 // key, so RLS (supabase/migrations) limits them to published content.
 // Secret-key operations live in "@nesturelabs/db/admin".
 import { fail, getPublicClient } from "./client";
-import { toFaqItem, toProject, toTestimonial } from "./records";
-import type { ContactInput, FaqItem, Project, Testimonial } from "./records";
+import { toBlogPost, toFaqItem, toProject, toTestimonial } from "./records";
+import type { BlogPost, ContactInput, FaqItem, Project, Testimonial } from "./records";
 
 export type {
   AdminUser,
+  BlogPost,
+  BlogPostInput,
   ContactInput,
   ContactSubmission,
   FaqInput,
@@ -38,6 +40,28 @@ export async function listPublishedProjects(): Promise<Project[]> {
     .order("created_at");
   if (error) fail("projects", error);
   return data.map(toProject);
+}
+
+export async function listPublishedBlogPosts(): Promise<BlogPost[]> {
+  const { data, error } = await getPublicClient()
+    .from("blog_posts")
+    .select("*")
+    .eq("published", true)
+    .order("published_on", { ascending: false })
+    .order("created_at", { ascending: false });
+  if (error) fail("blog posts", error);
+  return data.map(toBlogPost);
+}
+
+export async function getPublishedBlogPost(slug: string): Promise<BlogPost | null> {
+  const { data, error } = await getPublicClient()
+    .from("blog_posts")
+    .select("*")
+    .eq("slug", slug)
+    .eq("published", true)
+    .maybeSingle();
+  if (error) fail("blog post", error);
+  return data ? toBlogPost(data) : null;
 }
 
 export async function listPublishedTestimonials(): Promise<Testimonial[]> {

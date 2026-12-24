@@ -1,4 +1,4 @@
-import { getSiteContent, getProjects, getTestimonials, getFaqs } from "@/lib/data";
+import { getSiteContent, getProjects, getTestimonials, getFaqs, getBlogPosts } from "@/lib/data";
 import { Hero } from "@/components/sections/Hero";
 import { HowWeThink } from "@/components/sections/HowWeThink";
 import { ProblemsWeSolve } from "@/components/sections/ProblemsWeSolve";
@@ -19,11 +19,12 @@ import { Cta } from "@/components/sections/Cta";
 export const revalidate = 60;
 
 export default async function Home() {
-  const [content, projects, testimonials, faqs] = await Promise.all([
+  const [content, projects, testimonials, faqs, posts] = await Promise.all([
     getSiteContent(),
     getProjects(),
     getTestimonials(),
     getFaqs(),
+    getBlogPosts(),
   ]);
 
   return (
@@ -39,7 +40,7 @@ export default async function Home() {
       <Portfolio projects={projects} intro={content.sections.portfolio} />
       <Testimonials testimonials={testimonials} intro={content.sections.testimonials} />
       <TechStack content={content} />
-      <Blog content={content} />
+      <Blog content={content} posts={posts} />
       <Faq faqs={faqs} intro={content.sections.faq} />
       <Cta content={content} />
     </main>
