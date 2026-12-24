@@ -65,11 +65,29 @@ const markdown: Components = {
   pre: ({ children }) => (
     <pre className="mt-6 overflow-x-auto rounded-xl border border-border bg-[#0E0E10] p-4 text-[13px]">{children}</pre>
   ),
-  img: ({ src, alt }) =>
-    typeof src === "string" ? (
-      // eslint-disable-next-line @next/next/no-img-element -- author-supplied URLs of unknown size
-      <img src={src} alt={alt ?? ""} className="mt-6 w-full rounded-xl border border-border" />
-    ) : null,
+  img: ({ src, alt }) => {
+    if (typeof src !== "string") return null;
+    const className = "mt-6 w-full rounded-xl border border-border";
+    // Only URLs next.config's images.remotePatterns allows (https) or local paths; anything else
+    // an author pastes (http:, data:) falls back to a plain <img> rather than breaking.
+    if (!src.startsWith("https://") && !(src.startsWith("/") && !src.startsWith("//"))) {
+      // eslint-disable-next-line @next/next/no-img-element -- see above
+      return <img src={src} alt={alt ?? ""} className={className} />;
+    }
+    // Real size unknown: width/height only set the request size and a placeholder ratio;
+    // height:auto lets the loaded image keep its own aspect ratio.
+    return (
+      <Image
+        src={src}
+        alt={alt ?? ""}
+        width={1440}
+        height={810}
+        sizes="(max-width: 760px) 100vw, 720px"
+        className={className}
+        style={{ height: "auto" }}
+      />
+    );
+  },
 };
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
