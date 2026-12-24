@@ -26,22 +26,35 @@ const projectSchema = z.object({
   result: z.string().optional(),
   imageUrl: z.string().optional(),
   liveUrl: z.string().optional(),
+  body: z.string().optional(),
   order: z.coerce.number().default(0),
   published: z.coerce.boolean().default(true),
 });
+
+const CASE_STUDY_MIGRATION = "supabase/migrations/20261225000000_case_studies_and_newsletter.sql";
 
 export async function saveProject(id: string | null, formData: FormData) {
   await requireAuth();
   const raw = Object.fromEntries(formData.entries());
   const data = projectSchema.parse({ ...raw, published: formData.get("published") === "on" });
 
-  if (id) {
-    await db.updateProject(id, data);
-  } else {
-    await db.createProject(data);
+  const write = (d: typeof data) => (id ? db.updateProject(id, d) : db.createProject(d));
+  try {
+    await write(data);
+  } catch (err) {
+    if (!/schema cache|does not exist/i.test((err as Error).message)) throw err;
+    // Before the case-study migration the body column is missing: an empty one can simply be left out.
+    if (data.body?.trim()) throw new Error(`Case study text can't be saved until ${CASE_STUDY_MIGRATION} is applied.`);
+    await write({ ...data, body: undefined });
   }
   revalidatePath("/projects");
   redirect("/projects");
+}
+
+export async function removeNewsletterSubscriber(id: number) {
+  await requireAuth();
+  await db.deleteNewsletterSubscriber(id);
+  revalidatePath("/newsletter");
 }
 
 export async function deleteProject(id: string) {

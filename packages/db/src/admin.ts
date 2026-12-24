@@ -13,6 +13,7 @@ import {
   toBlogPost,
   toContactSubmission,
   toFaqItem,
+  toNewsletterSubscriber,
   toProject,
   toTestimonial,
 } from "./records";
@@ -24,6 +25,7 @@ import type {
   ContactSubmission,
   FaqInput,
   FaqItem,
+  NewsletterSubscriber,
   Project,
   ProjectInput,
   Testimonial,
@@ -249,6 +251,22 @@ export async function deleteContactSubmission(id: string): Promise<void> {
 }
 
 export const countContactSubmissions = () => count("contact_submissions");
+
+// --- Newsletter ------------------------------------------------------------
+
+export async function listNewsletterSubscribers(): Promise<NewsletterSubscriber[]> {
+  const { data, error } = await getAdminClient()
+    .from("newsletter_subscribers")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) fail("newsletter subscribers", error);
+  return data.map(toNewsletterSubscriber);
+}
+
+export async function deleteNewsletterSubscriber(id: number): Promise<void> {
+  const { error } = await getAdminClient().from("newsletter_subscribers").delete().eq("id", id);
+  if (error) fail("delete newsletter subscriber", error);
+}
 
 // --- Admin users ---------------------------------------------------------
 

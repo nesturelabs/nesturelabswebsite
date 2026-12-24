@@ -5,6 +5,7 @@ import type { FaqRecord, ProjectRecord, SiteContent, TestimonialRecord } from "@
 import { submitContactMessage } from "@nesturelabs/db";
 import type { ChatEvent } from "@/lib/chat";
 import { getFaqs, getProjects, getSiteContent, getTestimonials } from "@/lib/data";
+import { emailLead } from "@/lib/leadEmail";
 import { clientIp, createRateLimiter, tooManyRequests } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
@@ -167,6 +168,8 @@ async function runChat(opts: {
       }
       leadSaved = true;
       send({ type: "lead_saved" });
+      // No auto-reply from chat: the address came through the model, so it isn't the visitor's own form entry.
+      await emailLead({ name: lead.name, email: lead.email, message: formatLead(lead), source: "chatbot" }, { autoReply: false });
       return "Saved. The team has the visitor's details and will follow up by email.";
     },
   });

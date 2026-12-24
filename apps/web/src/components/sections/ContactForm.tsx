@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { FormEvent } from "react";
 
 type Status = "idle" | "submitting" | "success" | "error";
@@ -8,9 +9,12 @@ type Status = "idle" | "submitting" | "success" | "error";
 export function ContactForm({
   primaryLabel,
   secondaryLabel,
+  booking,
 }: {
   primaryLabel: string;
   secondaryLabel: string;
+  /** With a booking link set, the primary button books a call and the form sits behind a text link. */
+  booking?: { url: string; writeInstead: string };
 }) {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
@@ -45,21 +49,34 @@ export function ContactForm({
   }
 
   if (!open) {
+    const primaryClass =
+      "flex min-h-[52px] items-center gap-2.5 rounded-full bg-accent px-7 text-[14.5px] font-medium text-white shadow-[0_0_34px_rgba(229,9,20,0.5)] transition-all hover:-translate-y-0.5 hover:bg-accent-bright";
     return (
       <div className="mt-1 flex flex-wrap justify-center gap-3">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="flex min-h-[52px] items-center gap-2.5 rounded-full bg-accent px-7 text-[14.5px] font-medium text-white shadow-[0_0_34px_rgba(229,9,20,0.5)] transition-all hover:-translate-y-0.5 hover:bg-accent-bright"
-        >
-          {primaryLabel} →
-        </button>
-        <a
+        {booking?.url ? (
+          <Link href="/book" className={primaryClass}>
+            {primaryLabel} →
+          </Link>
+        ) : (
+          <button type="button" onClick={() => setOpen(true)} className={primaryClass}>
+            {primaryLabel} →
+          </button>
+        )}
+        <Link
           href="/portfolio"
           className="flex min-h-[52px] items-center gap-2.5 rounded-full border border-border bg-[#141417]/[.88] px-6 text-[14.5px] font-medium transition-all hover:-translate-y-0.5 hover:border-accent"
         >
           {secondaryLabel}
-        </a>
+        </Link>
+        {booking?.url && (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="w-full text-[13.5px] text-muted underline-offset-4 hover:text-foreground hover:underline"
+          >
+            {booking.writeInstead}
+          </button>
+        )}
       </div>
     );
   }

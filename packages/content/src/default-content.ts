@@ -1,4 +1,4 @@
-import { DEFAULT_FOOTER, DEFAULT_NAV, DEFAULT_SECTION_INTROS, DEFAULT_SEO, type BlogPostRecord, type SiteContent, type ProjectRecord } from "./types";
+import { DEFAULT_BOOKING, DEFAULT_FOOTER, DEFAULT_LEAD_EMAILS, DEFAULT_NAV, DEFAULT_NEWSLETTER, DEFAULT_SECTION_INTROS, DEFAULT_SEO, type BlogPostRecord, type SiteContent, type ProjectRecord } from "./types";
 
 export const defaultSiteContent: SiteContent = {
   hero: {
@@ -26,6 +26,9 @@ export const defaultSiteContent: SiteContent = {
   nav: DEFAULT_NAV,
   footer: DEFAULT_FOOTER,
   seo: DEFAULT_SEO,
+  booking: DEFAULT_BOOKING,
+  newsletter: DEFAULT_NEWSLETTER,
+  leadEmails: DEFAULT_LEAD_EMAILS,
   pillars: [
     {
       title: "Web App Development",

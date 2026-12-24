@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { submitContactMessage } from "@nesturelabs/db";
+import { emailLead } from "@/lib/leadEmail";
 import { clientIp, createRateLimiter, tooManyRequests } from "@/lib/rateLimit";
 
 const schema = z.object({
@@ -31,5 +32,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Could not send your message right now" }, { status: 503 });
   }
 
+  // After the response, so a slow or failing mail provider never delays or fails the form.
+  after(() => emailLead(parsed.data, { autoReply: true }));
   return NextResponse.json({ ok: true });
 }

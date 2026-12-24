@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/testimonials", label: "Testimonials" },
   { href: "/faq", label: "FAQ" },
   { href: "/messages", label: "Messages" },
+  { href: "/newsletter", label: "Newsletter" },
   { href: "/settings", label: "Site Content" },
   { href: "/backup", label: "Backup" },
   { href: "/account", label: "Account" },

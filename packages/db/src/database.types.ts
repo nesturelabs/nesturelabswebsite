@@ -33,6 +33,12 @@ export type Database = {
         };
         Relationships: [];
       };
+      newsletter_subscribers: {
+        Row: { id: number; email: string; source: string; created_at: string };
+        Insert: { id?: never; email: string; source?: string; created_at?: string };
+        Update: { id?: never; email?: string; source?: string; created_at?: string };
+        Relationships: [];
+      };
       site_settings_history: {
         Row: { id: number; content: Json; replaced_by: string | null; replaced_at: string };
         Insert: { id?: never; content: Json; replaced_by?: string | null; replaced_at?: string };
@@ -185,6 +191,7 @@ export type Database = {
           result: string | null;
           image_url: string | null;
           live_url: string | null;
+          body: string;
           sort_order: number;
           published: boolean;
           created_at: string;
@@ -200,6 +207,7 @@ export type Database = {
           result?: string | null;
           image_url?: string | null;
           live_url?: string | null;
+          body?: string;
           sort_order?: number;
           published?: boolean;
           created_at?: string;
@@ -215,6 +223,7 @@ export type Database = {
           result?: string | null;
           image_url?: string | null;
           live_url?: string | null;
+          body?: string;
           sort_order?: number;
           published?: boolean;
           created_at?: string;

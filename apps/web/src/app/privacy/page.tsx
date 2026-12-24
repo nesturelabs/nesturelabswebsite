@@ -11,7 +11,7 @@ export default async function PrivacyPage() {
   const { company } = await getSiteContent();
 
   return (
-    <LegalPage title="Privacy Policy" updated="24 DECEMBER 2026" review>
+    <LegalPage title="Privacy Policy" updated="25 DECEMBER 2026" review>
       <LegalSection heading="Who we are">
         <p>
           {company.name} is a software studio based in {company.location}. This policy covers this website and the
@@ -38,6 +38,16 @@ export default async function PrivacyPage() {
               interested in.
             </>,
             <>
+              <span className="text-foreground">Newsletter.</span> If you sign up, your email address, when you signed
+              up and where on the site (footer or a blog post). We use it only to send the newsletter, and remove it
+              whenever you ask.
+            </>,
+            <>
+              <span className="text-foreground">Booking a call.</span> If you book a consultation, the scheduling form
+              on our booking page is run by our scheduling provider, and what you enter there (such as your name, email
+              and chosen time) goes to them and to us so we can meet you.
+            </>,
+            <>
               <span className="text-foreground">Visit statistics.</span> When you view a page we record which page it
               was, the website that sent you here (just its name, such as google.com), your country as reported by our
               hosting provider, and whether you are on a phone, tablet or computer. We do not store your IP address,
@@ -49,7 +59,7 @@ export default async function PrivacyPage() {
               <span className="text-foreground">Server logs.</span> Our hosting provider keeps standard technical logs
               (such as IP address, timestamp and requested page) for security and reliability. We do not use these to
               build a profile of you. To stop abuse, the site also holds your IP address in memory for a few minutes to limit
-              how often the contact form, chat and visit counter can be used. It is never written to disk or a database.
+              how often the contact form, chat, newsletter signup and visit counter can be used. It is never written to disk or a database.
             </>,
           ]}
         />
@@ -58,7 +68,7 @@ export default async function PrivacyPage() {
       <LegalSection heading="What we do not do">
         <LegalList
           items={[
-            "We do not use cookies for analytics or advertising, and we run no third-party trackers. Our visit statistics are our own and identify no one.",
+            "We do not use cookies for analytics or advertising, and we run no third-party trackers. Our visit statistics are our own and identify no one. (The booking form on our booking page is the one exception to \"our own\": it is run by our scheduling provider, as described below.)",
             "We do not sell, rent or trade your information.",
             "We do not send marketing email to addresses collected here unless you have asked us to.",
           ]}
@@ -78,7 +88,17 @@ export default async function PrivacyPage() {
         <LegalList
           items={[
             <>
-              <span className="text-foreground">Supabase</span> — hosts the database where enquiries and visit statistics are stored.
+              <span className="text-foreground">Supabase</span> — hosts the database where enquiries, newsletter
+              signups and visit statistics are stored.
+            </>,
+            <>
+              <span className="text-foreground">Resend</span> — delivers the email that tells our team about a new
+              enquiry, and the automatic confirmation sent to you when you use the contact form.
+            </>,
+            <>
+              <span className="text-foreground">Our scheduling provider</span> (such as Cal.com or Calendly) — runs the
+              booking form on our booking page and stores the bookings made there. It applies its own privacy policy,
+              and may set its own cookies inside that form.
             </>,
             <>
               <span className="text-foreground">Anthropic</span> — processes the messages you send to the chat

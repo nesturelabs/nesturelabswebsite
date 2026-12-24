@@ -5,6 +5,8 @@ import Link from "next/link";
 import { CoverImage } from "@/components/ui/CoverImage";
 import { motion, AnimatePresence } from "framer-motion";
 import type { ProjectRecord, SectionIntro } from "@nesturelabs/content";
+// Straight from its file: the package index would pull the default content and zod into the browser bundle.
+import { slugify } from "@nesturelabs/content/src/slug";
 import { Reveal } from "@/components/ui/Reveal";
 import { CategoryArt } from "@/components/ui/CategoryArt";
 import type { SectionHeading } from "@/components/sections/heading";
@@ -80,7 +82,7 @@ export function Portfolio({
               exit={{ opacity: 0, y: -10 }}
               whileHover={{ y: -6 }}
               transition={{ duration: 0.35 }}
-              className="flex flex-col gap-3.5 rounded-[18px] border border-border bg-[#141417]/[.88] p-4 transition-colors hover:border-accent"
+              className="relative flex flex-col gap-3.5 rounded-[18px] border border-border bg-[#141417]/[.88] p-4 transition-colors hover:border-accent"
             >
               <div className="relative flex aspect-[16/10] items-end overflow-hidden rounded-xl border border-border bg-[#0E0E0F] p-3">
                 {p.imageUrl ? (
@@ -93,7 +95,12 @@ export function Portfolio({
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2.5">
-                <h3 className="font-heading text-[18px] font-semibold tracking-[-0.02em]">{p.title}</h3>
+                <h3 className="font-heading text-[18px] font-semibold tracking-[-0.02em]">
+                  {/* The ::after stretches this link over the whole card, so the card is one click target. */}
+                  <Link href={`/portfolio/${slugify(p.title)}`} className="after:absolute after:inset-0 after:rounded-[18px]">
+                    {p.title}
+                  </Link>
+                </h3>
                 <span className="whitespace-nowrap font-mono text-[9.5px] text-muted">{p.sector}</span>
               </div>
               <p className="text-[13px] leading-[1.55] text-muted">{p.summary}</p>

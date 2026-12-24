@@ -250,6 +250,53 @@ export const companySchema = z.object({
   }),
 });
 
+/** Consultation booking. With no `url` the booking page sends people to the contact form instead. */
+export const DEFAULT_BOOKING = {
+  url: "",
+  title: "Book a free consultation",
+  intro: "Pick a time that suits you — 30 minutes on a video call, no obligation.",
+  writeInstead: "Prefer to write? Send us a message",
+};
+
+export const bookingSchema = z
+  .object({
+    url: z.string().default(DEFAULT_BOOKING.url),
+    title: z.string().default(DEFAULT_BOOKING.title),
+    intro: z.string().default(DEFAULT_BOOKING.intro),
+    writeInstead: z.string().default(DEFAULT_BOOKING.writeInstead),
+  })
+  .default(DEFAULT_BOOKING);
+
+export const DEFAULT_NEWSLETTER = {
+  title: "Field notes, once a month",
+  text: "One short email with what we learned shipping real products. No spam; unsubscribe any time.",
+  button: "Subscribe",
+  success: "You're on the list — thanks!",
+};
+
+export const newsletterSchema = z
+  .object({
+    title: z.string().default(DEFAULT_NEWSLETTER.title),
+    text: z.string().default(DEFAULT_NEWSLETTER.text),
+    button: z.string().default(DEFAULT_NEWSLETTER.button),
+    success: z.string().default(DEFAULT_NEWSLETTER.success),
+  })
+  .default(DEFAULT_NEWSLETTER);
+
+/** The automatic reply a contact-form sender gets. Fixed text on purpose: nothing the visitor typed goes into it. */
+export const DEFAULT_LEAD_EMAILS = {
+  autoReplySubject: "We got your message",
+  autoReplyBody:
+    "Thanks for getting in touch with Nesture Labs. Your message reached the team, and we reply to every enquiry within one business day.\n\nIf it's urgent, reply to this email.\n\n— The Nesture Labs team",
+};
+
+export const leadEmailsSchema = z
+  .object({
+    autoReplySubject: z.string().default(DEFAULT_LEAD_EMAILS.autoReplySubject),
+    autoReplyBody: z.string().default(DEFAULT_LEAD_EMAILS.autoReplyBody),
+  })
+  .default(DEFAULT_LEAD_EMAILS);
+
 export const siteContentSchema = z.object({
   hero: heroSchema,
   pillars: z.array(pillarSchema),
@@ -268,6 +315,9 @@ export const siteContentSchema = z.object({
   cta: ctaSchema,
   company: companySchema,
   faq: z.array(z.object({ question: z.string(), answer: z.string() })),
+  booking: bookingSchema,
+  newsletter: newsletterSchema,
+  leadEmails: leadEmailsSchema,
 });
 
 export type SiteContent = z.infer<typeof siteContentSchema>;
@@ -300,6 +350,8 @@ export type ProjectRecord = {
   result?: string | null;
   imageUrl?: string | null;
   liveUrl?: string | null;
+  /** Markdown case study for /portfolio/[slug]; without one the page shows the summary alone. */
+  body?: string;
   order: number;
   published: boolean;
 };

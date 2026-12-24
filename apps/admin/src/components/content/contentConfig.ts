@@ -24,6 +24,9 @@ export const SECTIONS: { key: keyof SiteContent; title: string; description?: st
   { key: "nav", title: "Navigation", description: "The header links and the button beside them." },
   { key: "footer", title: "Footer", description: "Link columns and the note in the bottom bar. Contact details come from Company." },
   { key: "seo", title: "SEO", description: "Browser-tab title and search description for each page. The site name is added after every title except Home's." },
+  { key: "booking", title: "Booking", description: "The /book page. Paste your Cal.com or Calendly link to turn it on; while it's empty, booking buttons go to the contact form." },
+  { key: "newsletter", title: "Newsletter", description: "The signup box in the footer and under blog posts. Subscribers are listed under Newsletter in the sidebar." },
+  { key: "leadEmails", title: "Lead emails", description: "The automatic reply a contact-form sender receives. Emails only go out once RESEND_API_KEY is set on the server." },
 ];
 
 /**
@@ -53,6 +56,13 @@ export const FIELDS: Record<string, { label?: string; multiline?: boolean; help?
   "cta.badges": { help: "Reassurance chips under the buttons." },
   "company.whatsapp": { label: "WhatsApp" },
   "company.social.x": { label: "X" },
+  "booking.url": { label: "Booking link", help: "Your public scheduling page, e.g. https://cal.com/nesturelabs/consultation. Must start with https://." },
+  "booking.intro": { multiline: true },
+  "booking.writeInstead": { label: "Contact-form link text" },
+  "newsletter.text": { multiline: true },
+  "newsletter.success": { label: "Thank-you message" },
+  "leadEmails.autoReplySubject": { label: "Auto-reply subject" },
+  "leadEmails.autoReplyBody": { label: "Auto-reply text", multiline: true, help: "Plain text. Sent from the address in LEADS_FROM_EMAIL." },
 };
 
 /** Exact path first, then a `*.key` wildcard on the last segment. */

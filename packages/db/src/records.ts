@@ -17,6 +17,8 @@ export interface Project {
   result: string | null;
   imageUrl: string | null;
   liveUrl: string | null;
+  /** Markdown case study, shown at /portfolio/[slug]; "" when there is none. */
+  body: string;
   order: number;
   published: boolean;
   createdAt: Date;
@@ -32,6 +34,8 @@ export interface ProjectInput {
   result?: string | null;
   imageUrl?: string | null;
   liveUrl?: string | null;
+  /** Left out of the write when undefined, so saves work before the case-study migration adds the column. */
+  body?: string;
   order: number;
   published: boolean;
 }
@@ -122,6 +126,17 @@ export interface ContactInput {
   source?: string;
 }
 
+export interface NewsletterSubscriber {
+  id: number;
+  email: string;
+  source: string;
+  createdAt: Date;
+}
+
+export function toNewsletterSubscriber(r: Row<"newsletter_subscribers">): NewsletterSubscriber {
+  return { id: r.id, email: r.email, source: r.source, createdAt: new Date(r.created_at) };
+}
+
 export interface AdminUser {
   id: string;
   email: string;
@@ -147,6 +162,8 @@ export function toProject(r: Row<"projects">): Project {
     result: r.result,
     imageUrl: r.image_url,
     liveUrl: r.live_url,
+    // undefined until the case-study migration has run.
+    body: r.body ?? "",
     order: r.sort_order,
     published: r.published,
     createdAt: new Date(r.created_at),
@@ -164,6 +181,7 @@ export function projectRow(i: ProjectInput): Insert<"projects"> {
     result: optional(i.result),
     image_url: optional(i.imageUrl),
     live_url: optional(i.liveUrl),
+    ...(i.body !== undefined && { body: i.body }),
     sort_order: i.order,
     published: i.published,
   };

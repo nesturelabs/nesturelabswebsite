@@ -51,6 +51,14 @@ export function ProjectForm({ project }: { project?: Project }) {
       </div>
       <ImageField name="imageUrl" label="Image" defaultValue={project?.imageUrl} />
       <div>
+        <FieldLabel>Case study</FieldLabel>
+        <Textarea name="body" rows={12} defaultValue={project?.body ?? ""} />
+        <p className="mt-1.5 text-xs text-muted">
+          Markdown, shown on the project&apos;s own page (/portfolio/…). Use <code>## Heading</code>, <code>- list</code>,{" "}
+          <code>**bold**</code>, <code>[text](https://link)</code>. Leave it empty and the page shows the summary alone.
+        </p>
+      </div>
+      <div>
         <FieldLabel>Live URL</FieldLabel>
         <Input name="liveUrl" defaultValue={project?.liveUrl ?? ""} placeholder="https://..." />
       </div>

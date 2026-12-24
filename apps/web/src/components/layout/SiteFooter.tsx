@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/ui/LogoMark";
+import { NewsletterSignup } from "@/components/ui/NewsletterSignup";
 import type { SiteContent } from "@nesturelabs/content";
 
 export function SiteFooter({ content }: { content: SiteContent }) {
@@ -50,6 +51,10 @@ export function SiteFooter({ content }: { content: SiteContent }) {
           </Link>
           <div className="text-[13.5px] text-muted">{content.company.location}</div>
         </div>
+      </div>
+      {/* Below the columns, not above: the mascot trace crosses just above #footer-cols on its way to the logo. */}
+      <div className="mx-auto max-w-[1440px] border-t border-[#1B1B1F] px-5 py-10 sm:px-10 lg:px-20">
+        <NewsletterSignup text={content.newsletter} source="footer" />
       </div>
       <div
         id="footer-bar"

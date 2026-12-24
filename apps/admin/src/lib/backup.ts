@@ -24,6 +24,8 @@ export const backupSchema = z.object({
       result: nullableText,
       imageUrl: nullableText,
       liveUrl: nullableText,
+      // Optional: backups from before case studies have none, and restoring them leaves the text alone.
+      body: z.string().optional(),
       order: z.number().int(),
       published: z.boolean(),
     }),

@@ -2,6 +2,7 @@ import type { SiteContent } from "@nesturelabs/content";
 import { Reveal } from "@/components/ui/Reveal";
 import type { SectionHeading } from "@/components/sections/heading";
 import { ContactForm } from "@/components/sections/ContactForm";
+import { embedUrl } from "@/lib/booking";
 
 export function Cta({
   content,
@@ -32,7 +33,7 @@ export function Cta({
               {cta.headline}
             </Heading>
             <p className="max-w-[48ch] text-base leading-[1.7] text-muted">{cta.subcopy}</p>
-            <ContactForm primaryLabel={cta.primaryCta} secondaryLabel={cta.secondaryCta} />
+            <ContactForm primaryLabel={cta.primaryCta} secondaryLabel={cta.secondaryCta} booking={embedUrl(content.booking.url) ? content.booking : undefined} />
             <div className="mt-1.5 flex flex-wrap justify-center gap-2.5">
               {cta.badges.map((b) => (
                 <span

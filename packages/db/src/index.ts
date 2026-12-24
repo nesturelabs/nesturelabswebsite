@@ -17,6 +17,7 @@ export type {
   ContactSubmission,
   FaqInput,
   FaqItem,
+  NewsletterSubscriber,
   Project,
   ProjectInput,
   Testimonial,
@@ -96,6 +97,15 @@ export async function submitContactMessage(input: ContactInput): Promise<void> {
     .from("contact_submissions")
     .insert({ name: input.name, email: input.email, message: input.message, source: input.source ?? "website" });
   if (error) fail("contact submission", error);
+}
+
+/**
+ * Insert-only, like contact messages. An address that is already on the list hits the unique index;
+ * that counts as success, so the form never reveals whether someone is subscribed.
+ */
+export async function subscribeToNewsletter(email: string, source: string): Promise<void> {
+  const { error } = await getPublicClient().from("newsletter_subscribers").insert({ email, source });
+  if (error && error.code !== "23505") fail("newsletter signup", error);
 }
 
 /** Insert-only, like contact messages: the publishable key can record a view but never read views back. */
