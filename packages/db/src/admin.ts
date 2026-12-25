@@ -214,10 +214,19 @@ export const countFaqs = () => count("faq_items");
 // --- Contact messages ----------------------------------------------------
 
 /** All messages, newest first. With a filter, only the inbox or the archive, optionally searched. */
-export async function listContactSubmissions(filter?: { archived: boolean; q?: string }): Promise<ContactSubmission[]> {
+export async function listContactSubmissions(filter?: {
+  archived: boolean;
+  q?: string;
+  /** Only this pipeline status. */
+  status?: string;
+  /** Only open leads with a follow-up on or before this YYYY-MM-DD. */
+  dueBy?: string;
+}): Promise<ContactSubmission[]> {
   let query = getAdminClient().from("contact_submissions").select("*");
   if (filter) {
     query = filter.archived ? query.not("archived_at", "is", null) : query.is("archived_at", null);
+    if (filter.status) query = query.eq("status", filter.status);
+    if (filter.dueBy) query = query.lte("follow_up_on", filter.dueBy).not("status", "in", "(won,lost)");
     const search = filter.q ? searchFilter(filter.q, ["name", "email", "message"]) : null;
     if (search) query = query.or(search);
   }
@@ -234,6 +243,29 @@ export async function setMessageRead(id: string, read: boolean): Promise<void> {
 export async function setMessageArchived(id: string, archived: boolean): Promise<void> {
   const { error } = await getAdminClient().from("contact_submissions").update({ archived_at: archived ? new Date().toISOString() : null }).eq("id", id);
   if (error) fail("archive message", error);
+}
+
+/** Pipeline state of one lead; validated by the caller (apps/admin/src/lib/pipeline.ts). */
+export async function updateLead(id: string, lead: { status: string; notes: string; followUpOn: string | null }): Promise<void> {
+  const { error } = await getAdminClient()
+    .from("contact_submissions")
+    .update({ status: lead.status, notes: lead.notes, follow_up_on: lead.followUpOn })
+    .eq("id", id);
+  if (error) fail("update lead", error);
+}
+
+/** Open leads in the inbox whose follow-up is on or before `today` (YYYY-MM-DD). Throws while the pipeline migration is unapplied. */
+export async function countDueFollowUps(today: string): Promise<number> {
+  const { count, error } = await getAdminClient()
+    .from("contact_submissions")
+    // Not a HEAD request: those come back with an empty error message, and the caller needs it to spot the missing migration.
+    .select("id", { count: "exact" })
+    .limit(1)
+    .is("archived_at", null)
+    .lte("follow_up_on", today)
+    .not("status", "in", "(won,lost)");
+  if (error) fail("due follow-ups", error);
+  return count ?? 0;
 }
 
 /** Unread messages still in the inbox, for the sidebar badge. */

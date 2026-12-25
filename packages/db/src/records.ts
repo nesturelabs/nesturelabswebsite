@@ -122,6 +122,12 @@ export interface ContactSubmission {
   createdAt: Date;
   readAt: Date | null;
   archivedAt: Date | null;
+  /** Lead pipeline: new | contacted | quoted | won | lost. */
+  status: string;
+  /** Private admin notes. */
+  notes: string;
+  /** YYYY-MM-DD follow-up reminder, or null. */
+  followUpOn: string | null;
 }
 
 export interface ContactInput {
@@ -297,6 +303,10 @@ export function toContactSubmission(r: Row<"contact_submissions">): ContactSubmi
     // undefined until the inbox migration has run, so treat a missing column as "not set".
     readAt: r.read_at ? new Date(r.read_at) : null,
     archivedAt: r.archived_at ? new Date(r.archived_at) : null,
+    // Defaults until the lead pipeline migration has run.
+    status: r.status ?? "new",
+    notes: r.notes ?? "",
+    followUpOn: r.follow_up_on ?? null,
   };
 }
 

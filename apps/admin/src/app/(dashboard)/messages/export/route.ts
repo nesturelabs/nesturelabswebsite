@@ -7,8 +7,8 @@ export async function GET() {
 
   const messages = await db.listContactSubmissions();
   const csv = toCsv([
-    ["Received", "Name", "Email", "Source", "Message"],
-    ...messages.map((m) => [m.createdAt.toISOString(), m.name, m.email, m.source, m.message]),
+    ["Received", "Name", "Email", "Source", "Message", "Status", "Follow up", "Notes"],
+    ...messages.map((m) => [m.createdAt.toISOString(), m.name, m.email, m.source, m.message, m.status, m.followUpOn ?? "", m.notes]),
   ]);
 
   return new Response(csv, {

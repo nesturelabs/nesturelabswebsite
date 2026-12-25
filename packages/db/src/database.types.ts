@@ -94,6 +94,9 @@ export type Database = {
           created_at: string;
           read_at: string | null;
           archived_at: string | null;
+          status: string;
+          notes: string;
+          follow_up_on: string | null;
         };
         Insert: {
           id?: string;
@@ -104,6 +107,9 @@ export type Database = {
           created_at?: string;
           read_at?: string | null;
           archived_at?: string | null;
+          status?: string;
+          notes?: string;
+          follow_up_on?: string | null;
         };
         Update: {
           id?: string;
@@ -114,6 +120,9 @@ export type Database = {
           created_at?: string;
           read_at?: string | null;
           archived_at?: string | null;
+          status?: string;
+          notes?: string;
+          follow_up_on?: string | null;
         };
         Relationships: [];
       };

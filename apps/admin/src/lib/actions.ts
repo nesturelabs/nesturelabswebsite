@@ -13,6 +13,7 @@ import { auth } from "@/auth";
 import { checkNewPassword, checkPassword } from "@/lib/password";
 import { checkImage, imageExtension } from "@/lib/media";
 import { backupSchema, MAX_BACKUP_BYTES } from "@/lib/backup";
+import { parseLeadUpdate, type LeadUpdate } from "@/lib/pipeline";
 
 async function requireAuth() {
   const session = await auth();
@@ -376,6 +377,24 @@ export async function archiveMessage(id: string, archived: boolean) {
   await requireAuth();
   await db.setMessageArchived(id, archived);
   revalidatePath("/", "layout");
+}
+
+export type LeadState = { error?: string; ok?: boolean; values?: Partial<Record<keyof LeadUpdate, string>> } | undefined;
+
+/** Saves a lead's status, notes and follow-up date. Returns what was typed with the error so a refused save doesn't wipe the notes. */
+export async function saveLead(id: string, _prev: LeadState, form: FormData): Promise<LeadState> {
+  await requireAuth();
+  const raw = { status: form.get("status"), notes: form.get("notes"), followUpOn: form.get("followUpOn") };
+  const values = { status: String(raw.status ?? ""), notes: String(raw.notes ?? ""), followUpOn: String(raw.followUpOn ?? "") };
+  const parsed = parseLeadUpdate(raw);
+  if (!parsed.ok) return { error: parsed.error, values };
+  try {
+    await db.updateLead(id, parsed.value);
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Couldn't save. Try again.", values };
+  }
+  revalidatePath("/messages");
+  return { ok: true };
 }
 
 /** Puts an earlier version back. It goes through saveSiteContent, so the version it replaces is kept and this can be undone too. */
