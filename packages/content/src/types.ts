@@ -316,15 +316,34 @@ export const leadEmailsSchema = z
   .default(DEFAULT_LEAD_EMAILS);
 
 /** The robot spider that carries the AI chat. "off" falls back to the plain round chat button. */
+/** Page-aware lines the robot offers ({title} = the page's heading). Empty = no hint on that kind of page. */
+const DEFAULT_CHAT_SPIDER_HINTS = {
+  caseStudy: "Want something like {title}? Ask me.",
+  service: "Questions about {title}? Ask me.",
+  blog: "Want to talk about this post? I'm here.",
+  portfolio: "Ask me to show you any project.",
+  contact: "Prefer to chat? Click me.",
+};
+
 export const DEFAULT_CHAT_SPIDER = {
   enabled: "on" as "on" | "off",
   greeting: "Hi! I'm the Nesture Labs robot. Click me to chat — or drag me around.",
+  hints: DEFAULT_CHAT_SPIDER_HINTS,
 };
 
 export const chatSpiderSchema = z
   .object({
     enabled: z.enum(["on", "off"]).default("on"),
     greeting: z.string().default(DEFAULT_CHAT_SPIDER.greeting),
+    hints: z
+      .object({
+        caseStudy: z.string().default(DEFAULT_CHAT_SPIDER_HINTS.caseStudy),
+        service: z.string().default(DEFAULT_CHAT_SPIDER_HINTS.service),
+        blog: z.string().default(DEFAULT_CHAT_SPIDER_HINTS.blog),
+        portfolio: z.string().default(DEFAULT_CHAT_SPIDER_HINTS.portfolio),
+        contact: z.string().default(DEFAULT_CHAT_SPIDER_HINTS.contact),
+      })
+      .default(DEFAULT_CHAT_SPIDER_HINTS),
   })
   .default(DEFAULT_CHAT_SPIDER);
 

@@ -25,7 +25,7 @@ export function RoboSpiderMount({ companyName, chatSpider }: { companyName: stri
   if (chatSpider.enabled === "off") return plain;
   return (
     <Boundary fallback={plain}>
-      <RoboSpider companyName={companyName} greeting={chatSpider.greeting} />
+      <RoboSpider companyName={companyName} greeting={chatSpider.greeting} hints={chatSpider.hints} />
     </Boundary>
   );
 }

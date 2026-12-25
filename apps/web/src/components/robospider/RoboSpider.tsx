@@ -26,6 +26,7 @@ import {
 } from "./motion";
 import { modeAfterClose, modeOnOpen, type Mode } from "./modes";
 import { guideTarget } from "./guide";
+import { pageHint, type PageHints } from "./hints";
 
 // Loaded on first open, like ChatWidget does, so pages where nobody chats don't pay for it.
 const ChatPanel = dynamic(
@@ -62,9 +63,11 @@ function noGoBoxes(): Box[] {
 export function RoboSpider({
   companyName,
   greeting,
+  hints,
 }: {
   companyName: string;
   greeting: string;
+  hints: PageHints;
 }) {
   const pathname = usePathname();
   const onHome = pathname === "/";
@@ -82,7 +85,17 @@ export function RoboSpider({
   const [following, setFollowing] = useState(false);
   const [talking, setTalking] = useState(false);
   const [bubble, setBubble] = useState(false);
-  const [bubbleText, setBubbleText] = useState<string | null>(null); // a guide line replaces the greeting
+  const [bubbleText, setBubbleText] = useState<string | null>(null); // a guide or page-hint line replaces the greeting
+  const bubbleRef = useRef(false);
+  bubbleRef.current = bubble;
+  // Bumped on every new bubble line, so its 6 s countdown restarts instead of inheriting an older one.
+  const [bubbleSeq, setBubbleSeq] = useState(0);
+  const highlighted = useRef<{
+    el: Element;
+    timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
+  const hintsRef = useRef(hints);
+  hintsRef.current = hints;
   const [finePointer, setFinePointer] = useState(false);
   const [still, setStill] = useState(false); // prefers-reduced-motion
   // Everything below reads window, so render nothing until mounted (no server render, no hydration mismatch).
@@ -338,6 +351,7 @@ export function RoboSpider({
     const show = setTimeout(() => {
       sessionStorage.setItem("robospider-greeted", "1");
       setBubble(true);
+      setBubbleSeq((n) => n + 1);
     }, 4000);
     return () => clearTimeout(show);
   }, []);
@@ -348,7 +362,27 @@ export function RoboSpider({
       setBubbleText(null);
     }, 6000);
     return () => clearTimeout(hide);
-  }, [bubble]);
+  }, [bubble, bubbleSeq]);
+
+  // Page-aware hint: a few seconds into a page, offer a line that fits it (once per page per visit).
+  useEffect(() => {
+    const key = `robospider-hint:${pathname}`;
+    if (sessionStorage.getItem(key)) return;
+    const timer = setTimeout(() => {
+      if (chatOpenRef.current || bubbleRef.current) return; // never talk over the chat or another bubble
+      const text = pageHint(
+        pathname,
+        document.querySelector("h1")?.textContent ?? null,
+        hintsRef.current,
+      );
+      if (!text) return;
+      sessionStorage.setItem(key, "1");
+      setBubbleText(text);
+      setBubble(true);
+      setBubbleSeq((n) => n + 1);
+    }, 6000);
+    return () => clearTimeout(timer);
+  }, [pathname]);
 
   // "Show me…" from the chat (ChatPanel re-emits the show_on_site tool as this window event).
   useEffect(() => {
@@ -391,12 +425,24 @@ export function RoboSpider({
           behavior: still ? "auto" : "smooth",
           block: "center",
         });
+        // A newer guide replaces the old glow (and its timer) rather than having that timer clear this one.
+        if (highlighted.current) {
+          clearTimeout(highlighted.current.timer);
+          highlighted.current.el.removeAttribute("data-robo-highlight");
+        }
         el.setAttribute("data-robo-highlight", "");
-        setTimeout(() => el.removeAttribute("data-robo-highlight"), 4000);
+        highlighted.current = {
+          el,
+          timer: setTimeout(
+            () => el.removeAttribute("data-robo-highlight"),
+            4000,
+          ),
+        };
         setBubbleText(
           typeof detail.say === "string" ? detail.say.slice(0, 90) : null,
         );
         setBubble(true);
+        setBubbleSeq((n) => n + 1);
         // Walk over once the smooth scroll has settled; on the homepage it stays in the nest (trace spider rule).
         setTimeout(
           () => {
