@@ -27,6 +27,10 @@ export const backupSchema = z.object({
       // Optional: backups from before case studies have none, and restoring them leaves the text alone.
       body: z.string().optional(),
       kind: z.enum(["client", "product"]).optional(),
+      // Optional too (backups from before /apps); the DB checks keep store links https-only.
+      playStoreUrl: nullableText.optional(),
+      appStoreUrl: nullableText.optional(),
+      screenshots: z.array(z.string()).max(8).optional(),
       order: z.number().int(),
       published: z.boolean(),
     }),

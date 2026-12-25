@@ -33,6 +33,12 @@ export type Database = {
         };
         Relationships: [];
       };
+      app_waitlist: {
+        Row: { id: number; app: string; email: string; created_at: string };
+        Insert: { id?: never; app: string; email: string; created_at?: string };
+        Update: { id?: never; app?: string; email?: string; created_at?: string };
+        Relationships: [];
+      };
       newsletter_subscribers: {
         Row: { id: number; email: string; source: string; created_at: string };
         Insert: { id?: never; email: string; source?: string; created_at?: string };
@@ -211,6 +217,9 @@ export type Database = {
           live_url: string | null;
           body: string;
           kind: string;
+          play_store_url: string | null;
+          app_store_url: string | null;
+          screenshots: string[];
           sort_order: number;
           published: boolean;
           created_at: string;
@@ -228,6 +237,9 @@ export type Database = {
           live_url?: string | null;
           body?: string;
           kind?: string;
+          play_store_url?: string | null;
+          app_store_url?: string | null;
+          screenshots?: string[];
           sort_order?: number;
           published?: boolean;
           created_at?: string;
@@ -245,6 +257,9 @@ export type Database = {
           live_url?: string | null;
           body?: string;
           kind?: string;
+          play_store_url?: string | null;
+          app_store_url?: string | null;
+          screenshots?: string[];
           sort_order?: number;
           published?: boolean;
           created_at?: string;

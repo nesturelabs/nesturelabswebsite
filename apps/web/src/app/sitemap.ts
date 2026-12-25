@@ -10,7 +10,12 @@ const PAGES = ["/about", "/services", "/portfolio", "/blog", "/contact", "/priva
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastModified = new Date();
   const [posts, projects, content] = await Promise.all([getBlogPosts(), getProjects(), getSiteContent()]);
-  const pages = estimatorReady(content.estimator) ? [...PAGES, "/estimate"] : PAGES;
+  const pages = [
+    ...PAGES,
+    ...(estimatorReady(content.estimator) ? ["/estimate"] : []),
+    // /apps redirects away until a project is marked as our own product.
+    ...(projects.some((p) => p.kind === "product") ? ["/apps"] : []),
+  ];
   return [
     {
       url: SITE_URL,

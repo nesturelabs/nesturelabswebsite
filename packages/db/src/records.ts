@@ -20,6 +20,10 @@ export interface Project {
   /** Markdown case study, shown at /portfolio/[slug]; "" when there is none. */
   body: string;
   kind: ProjectKind;
+  /** Store links and screenshots, for our own apps at /apps. */
+  playStoreUrl: string | null;
+  appStoreUrl: string | null;
+  screenshots: string[];
   order: number;
   published: boolean;
   createdAt: Date;
@@ -41,6 +45,10 @@ export interface ProjectInput {
   /** body and kind are left out of the write when undefined, so saves work before the case-study migration adds them. */
   body?: string;
   kind?: ProjectKind;
+  /** Left out of the write when undefined, so saves work before the our-apps migration adds them. */
+  playStoreUrl?: string | null;
+  appStoreUrl?: string | null;
+  screenshots?: string[];
   order: number;
   published: boolean;
 }
@@ -137,6 +145,18 @@ export interface ContactInput {
   source?: string;
 }
 
+export interface AppWaitlistEntry {
+  id: number;
+  /** The app's case-study slug. */
+  app: string;
+  email: string;
+  createdAt: Date;
+}
+
+export function toAppWaitlistEntry(r: Row<"app_waitlist">): AppWaitlistEntry {
+  return { id: r.id, app: r.app, email: r.email, createdAt: new Date(r.created_at) };
+}
+
 export interface NewsletterSubscriber {
   id: number;
   email: string;
@@ -194,6 +214,10 @@ export function toProject(r: Row<"projects">): Project {
     // undefined until the case-study migration has run.
     body: r.body ?? "",
     kind: r.kind === "product" ? "product" : "client",
+    // undefined until the our-apps migration has run.
+    playStoreUrl: r.play_store_url ?? null,
+    appStoreUrl: r.app_store_url ?? null,
+    screenshots: r.screenshots ?? [],
     order: r.sort_order,
     published: r.published,
     createdAt: new Date(r.created_at),
@@ -213,6 +237,9 @@ export function projectRow(i: ProjectInput): Insert<"projects"> {
     live_url: optional(i.liveUrl),
     ...(i.body !== undefined && { body: i.body }),
     ...(i.kind !== undefined && { kind: i.kind }),
+    ...(i.playStoreUrl !== undefined && { play_store_url: optional(i.playStoreUrl) }),
+    ...(i.appStoreUrl !== undefined && { app_store_url: optional(i.appStoreUrl) }),
+    ...(i.screenshots !== undefined && { screenshots: i.screenshots }),
     sort_order: i.order,
     published: i.published,
   };

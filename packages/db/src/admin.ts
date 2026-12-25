@@ -14,11 +14,13 @@ import {
   toContactSubmission,
   toFaqItem,
   toNewsletterSubscriber,
+  toAppWaitlistEntry,
   toTestimonialInvite,
   toProject,
   toTestimonial,
 } from "./records";
 import type {
+  AppWaitlistEntry,
   AdminUser,
   PageViewStats,
   BlogPost,
@@ -318,6 +320,18 @@ export async function listNewsletterSubscribers(): Promise<NewsletterSubscriber[
     .order("created_at", { ascending: false });
   if (error) fail("newsletter subscribers", error);
   return data.map(toNewsletterSubscriber);
+}
+
+/** Every app waitlist signup, newest first. Throws while the our-apps migration is unapplied. */
+export async function listAppWaitlist(): Promise<AppWaitlistEntry[]> {
+  const { data, error } = await getAdminClient().from("app_waitlist").select("*").order("created_at", { ascending: false });
+  if (error) fail("app waitlist", error);
+  return data.map(toAppWaitlistEntry);
+}
+
+export async function deleteAppWaitlistEntry(id: number): Promise<void> {
+  const { error } = await getAdminClient().from("app_waitlist").delete().eq("id", id);
+  if (error) fail("delete app waitlist entry", error);
 }
 
 export async function deleteNewsletterSubscriber(id: number): Promise<void> {

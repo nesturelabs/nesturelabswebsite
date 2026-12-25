@@ -3,6 +3,7 @@
 import { Button, Input, Textarea, FieldLabel } from "@nesturelabs/ui";
 import { saveProject } from "@/lib/actions";
 import { ImageField } from "@/components/ImageField";
+import { ScreenshotsField } from "@/components/ScreenshotsField";
 import type { Project } from "@nesturelabs/db";
 
 export function ProjectForm({ project }: { project?: Project }) {
@@ -77,6 +78,23 @@ export function ProjectForm({ project }: { project?: Project }) {
           https only. The case study shows the site itself in a live preview when the site allows it, and a link either way.
         </p>
       </div>
+      <fieldset className="flex flex-col gap-4 rounded-xl border border-border p-4">
+        <legend className="px-1 text-xs text-muted">Our own product only: shown on /apps</legend>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <FieldLabel>Google Play link</FieldLabel>
+            <Input name="playStoreUrl" defaultValue={project?.playStoreUrl ?? ""} placeholder="https://play.google.com/store/apps/..." />
+          </div>
+          <div>
+            <FieldLabel>App Store link</FieldLabel>
+            <Input name="appStoreUrl" defaultValue={project?.appStoreUrl ?? ""} placeholder="https://apps.apple.com/..." />
+          </div>
+        </div>
+        <ScreenshotsField name="screenshots" defaultValue={project?.screenshots ?? []} />
+        <p className="-mt-2 text-xs text-muted">
+          With no store link the app shows as &quot;coming soon&quot; with a notify-me box; signups appear under Newsletter.
+        </p>
+      </fieldset>
       <label className="flex items-center gap-2 text-sm text-muted">
         <input type="checkbox" name="published" defaultChecked={project?.published ?? true} />
         Published on the live site

@@ -26,6 +26,7 @@ export const SECTIONS: { key: keyof SiteContent; title: string; description?: st
   { key: "seo", title: "SEO", description: "Browser-tab title and search description for each page. The site name is added after every title except Home's." },
   { key: "booking", title: "Booking", description: "The /book page. Paste your Cal.com or Calendly link to turn it on; while it's empty, booking buttons go to the contact form." },
   { key: "newsletter", title: "Newsletter", description: "The signup box in the footer and under blog posts. Subscribers are listed under Newsletter in the sidebar." },
+  { key: "appsPage", title: "Our Apps page", description: "Labels on /apps. The page lists projects marked \"Our product\"; one with no store link shows a notify-me box, and signups are listed under Newsletter." },
   { key: "estimator", title: "Cost estimator", description: "The /estimate page. It stays hidden until at least one project type has a price. Visitors see the range and can ask for a quote; the request lands in Messages." },
   { key: "chatSpider", title: "Chat spider", description: "The robot spider that carries the AI chat. Turn it off to fall back to the plain chat button; the greeting appears once per visit." },
   { key: "leadEmails", title: "Lead emails", description: "The automatic reply a contact-form sender receives. Emails only go out once RESEND_API_KEY is set on the server." },

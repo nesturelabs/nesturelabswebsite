@@ -103,6 +103,11 @@ export const DEFAULT_SECTION_INTROS = {
     subcopy: "Short, practical write-ups from inside real engagements — no thought-leadership filler.",
   },
   faq: { eyebrow: "FAQ", headline: "Answers before you ask.", subcopy: "" },
+  apps: {
+    eyebrow: "OUR APPS",
+    headline: "Things we build for ourselves.",
+    subcopy: "Apps we design, ship and run as our own products. Try one, or get an email the day it launches.",
+  },
 } satisfies Record<string, SectionIntro>;
 
 const intro = (fallback: SectionIntro) => sectionIntroSchema.default(fallback);
@@ -118,6 +123,7 @@ export const sectionIntrosSchema = z
     techStack: intro(DEFAULT_SECTION_INTROS.techStack),
     blog: intro(DEFAULT_SECTION_INTROS.blog),
     faq: intro(DEFAULT_SECTION_INTROS.faq),
+    apps: intro(DEFAULT_SECTION_INTROS.apps),
   })
   .default({});
 
@@ -199,6 +205,7 @@ export const DEFAULT_SEO = {
   },
   blog: { title: "Blog", description: "Field notes from the build — short, practical write-ups from inside real engagements." },
   contact: { title: "Contact", description: "Tell us about your project — free consultation, no-obligation quote." },
+  apps: { title: "Our Apps", description: "Mobile and web apps Nesture Labs builds and runs as its own products." },
   privacy: {
     title: "Privacy Policy",
     description: "What Nesture Labs collects when you use this site, why, and who processes it.",
@@ -221,6 +228,7 @@ export const seoSchema = z
     portfolio: seoEntry(DEFAULT_SEO.portfolio),
     blog: seoEntry(DEFAULT_SEO.blog),
     contact: seoEntry(DEFAULT_SEO.contact),
+    apps: seoEntry(DEFAULT_SEO.apps),
     privacy: seoEntry(DEFAULT_SEO.privacy),
     terms: seoEntry(DEFAULT_SEO.terms),
     notFound: seoEntry(DEFAULT_SEO.notFound),
@@ -300,6 +308,29 @@ export const newsletterSchema = z
     success: z.string().default(DEFAULT_NEWSLETTER.success),
   })
   .default(DEFAULT_NEWSLETTER);
+
+/** Labels on /apps. An app with no store link shows the waitlist instead. */
+export const DEFAULT_APPS_PAGE = {
+  playStore: "Get it on Google Play",
+  appStore: "Download on the App Store",
+  caseStudy: "Read the story",
+  comingSoon: "COMING SOON",
+  waitlistText: "Leave your email and we'll tell you the day it launches.",
+  waitlistButton: "Notify me",
+  waitlistSuccess: "Done. We'll email you once, when it's out.",
+};
+
+export const appsPageSchema = z
+  .object({
+    playStore: z.string().default(DEFAULT_APPS_PAGE.playStore),
+    appStore: z.string().default(DEFAULT_APPS_PAGE.appStore),
+    caseStudy: z.string().default(DEFAULT_APPS_PAGE.caseStudy),
+    comingSoon: z.string().default(DEFAULT_APPS_PAGE.comingSoon),
+    waitlistText: z.string().default(DEFAULT_APPS_PAGE.waitlistText),
+    waitlistButton: z.string().default(DEFAULT_APPS_PAGE.waitlistButton),
+    waitlistSuccess: z.string().default(DEFAULT_APPS_PAGE.waitlistSuccess),
+  })
+  .default(DEFAULT_APPS_PAGE);
 
 /** The automatic reply a contact-form sender gets. Fixed text on purpose: nothing the visitor typed goes into it. */
 export const DEFAULT_LEAD_EMAILS = {
@@ -426,6 +457,7 @@ export const siteContentSchema = z.object({
   faq: z.array(z.object({ question: z.string(), answer: z.string() })),
   booking: bookingSchema,
   newsletter: newsletterSchema,
+  appsPage: appsPageSchema,
   leadEmails: leadEmailsSchema,
   chatSpider: chatSpiderSchema,
   estimator: estimatorSchema,
@@ -465,6 +497,10 @@ export type ProjectRecord = {
   body?: string;
   /** Client work, or one of our own products. */
   kind?: "client" | "product";
+  /** Our own apps only (/apps): https store links and screenshot URLs. */
+  playStoreUrl?: string | null;
+  appStoreUrl?: string | null;
+  screenshots?: string[];
   order: number;
   published: boolean;
 };

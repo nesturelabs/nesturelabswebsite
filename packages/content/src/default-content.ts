@@ -1,4 +1,4 @@
-import { DEFAULT_BOOKING, DEFAULT_CHAT_SPIDER, DEFAULT_ESTIMATOR, DEFAULT_FOOTER, DEFAULT_LEAD_EMAILS, DEFAULT_NAV, DEFAULT_NEWSLETTER, DEFAULT_SECTION_INTROS, DEFAULT_SEO, type BlogPostRecord, type SiteContent, type ProjectRecord } from "./types";
+import { DEFAULT_APPS_PAGE, DEFAULT_BOOKING, DEFAULT_CHAT_SPIDER, DEFAULT_ESTIMATOR, DEFAULT_FOOTER, DEFAULT_LEAD_EMAILS, DEFAULT_NAV, DEFAULT_NEWSLETTER, DEFAULT_SECTION_INTROS, DEFAULT_SEO, type BlogPostRecord, type SiteContent, type ProjectRecord } from "./types";
 
 export const defaultSiteContent: SiteContent = {
   hero: {
@@ -28,6 +28,7 @@ export const defaultSiteContent: SiteContent = {
   seo: DEFAULT_SEO,
   booking: DEFAULT_BOOKING,
   newsletter: DEFAULT_NEWSLETTER,
+  appsPage: DEFAULT_APPS_PAGE,
   leadEmails: DEFAULT_LEAD_EMAILS,
   chatSpider: DEFAULT_CHAT_SPIDER,
   estimator: DEFAULT_ESTIMATOR,

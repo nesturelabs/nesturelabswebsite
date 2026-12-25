@@ -6,7 +6,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
-import { siteContentSchema, slugify, type SiteContent } from "@nesturelabs/content";
+import { parseScreenshots, siteContentSchema, slugify, storeLink, type SiteContent } from "@nesturelabs/content";
 import * as db from "@nesturelabs/db/admin";
 import type { ProjectInput } from "@nesturelabs/db";
 import { auth } from "@/auth";
@@ -20,6 +20,13 @@ async function requireAuth() {
   if (!session?.user) throw new Error("Unauthorized");
 }
 
+const storeUrlField = z
+  .string()
+  .optional()
+  .transform((v) => v?.trim() ?? "")
+  .refine((v) => !v || storeLink(v) !== null, "Store links must be https:// links.")
+  .transform((v) => v || null);
+
 const projectSchema = z.object({
   title: z.string().min(1),
   sector: z.string().min(1),
@@ -31,11 +38,26 @@ const projectSchema = z.object({
   liveUrl: z.string().optional(),
   body: z.string().optional(),
   kind: z.enum(["client", "product"]).default("client"),
+  playStoreUrl: storeUrlField,
+  appStoreUrl: storeUrlField,
+  screenshots: z
+    .string()
+    .optional()
+    .transform((v, ctx) => {
+      const r = parseScreenshots(v ?? "");
+      if (!r.ok) {
+        ctx.addIssue({ code: "custom", message: r.error });
+        return z.NEVER;
+      }
+      return r.value;
+    }),
   order: z.coerce.number().default(0),
   published: z.coerce.boolean().default(true),
 });
 
 const CASE_STUDY_MIGRATION = "supabase/migrations/20261225000000_case_studies_and_newsletter.sql";
+const APPS_MIGRATION = "supabase/migrations/20261228000000_our_apps.sql";
+const missingColumn = (err: unknown) => /schema cache|does not exist/i.test((err as Error).message);
 
 export async function saveProject(id: string | null, formData: FormData) {
   await requireAuth();
@@ -43,15 +65,25 @@ export async function saveProject(id: string | null, formData: FormData) {
   const data = projectSchema.parse({ ...raw, published: formData.get("published") === "on" });
 
   const write = (d: ProjectInput) => (id ? db.updateProject(id, d) : db.createProject(d));
+  // Newest migration first: drop the columns it adds, then the case-study ones, keeping whatever exists.
+  const noApps = { ...data, playStoreUrl: undefined, appStoreUrl: undefined, screenshots: undefined };
   try {
     await write(data);
   } catch (err) {
-    if (!/schema cache|does not exist/i.test((err as Error).message)) throw err;
-    // Before the case-study migration the body and kind columns are missing; defaults can simply be left out.
-    if (data.body?.trim() || data.kind === "product") {
-      throw new Error(`Case study text and "Our product" can't be saved until ${CASE_STUDY_MIGRATION} is applied.`);
+    if (!missingColumn(err)) throw err;
+    if (data.playStoreUrl || data.appStoreUrl || data.screenshots.length) {
+      throw new Error(`Store links and screenshots can't be saved until ${APPS_MIGRATION} is applied.`);
     }
-    await write({ ...data, body: undefined, kind: undefined });
+    try {
+      await write(noApps);
+    } catch (err2) {
+      if (!missingColumn(err2)) throw err2;
+      // Before the case-study migration the body and kind columns are missing; defaults can simply be left out.
+      if (data.body?.trim() || data.kind === "product") {
+        throw new Error(`Case study text and "Our product" can't be saved until ${CASE_STUDY_MIGRATION} is applied.`);
+      }
+      await write({ ...noApps, body: undefined, kind: undefined });
+    }
   }
   revalidatePath("/projects");
   redirect("/projects");
@@ -60,6 +92,12 @@ export async function saveProject(id: string | null, formData: FormData) {
 export async function removeNewsletterSubscriber(id: number) {
   await requireAuth();
   await db.deleteNewsletterSubscriber(id);
+  revalidatePath("/newsletter");
+}
+
+export async function removeAppWaitlistEntry(id: number) {
+  await requireAuth();
+  await db.deleteAppWaitlistEntry(id);
   revalidatePath("/newsletter");
 }
 

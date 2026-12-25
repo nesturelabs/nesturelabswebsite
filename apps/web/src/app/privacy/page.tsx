@@ -44,6 +44,11 @@ export default async function PrivacyPage() {
               whenever you ask.
             </>,
             <>
+              <span className="text-foreground">App launch alerts.</span> If you ask to be told when one of our apps
+              launches, your email address, which app and when you asked. We use it only to email you about that app&apos;s
+              launch, and remove it whenever you ask.
+            </>,
+            <>
               <span className="text-foreground">Testimonials.</span> If we invite you to review our work, the text,
               name, role, company and rating you send through that private link. Nothing is published until we have
               read it, and we remove it whenever you ask.
@@ -66,7 +71,7 @@ export default async function PrivacyPage() {
               <span className="text-foreground">Server logs.</span> Our hosting provider keeps standard technical logs
               (such as IP address, timestamp and requested page) for security and reliability. We do not use these to
               build a profile of you. To stop abuse, the site also holds your IP address in memory for a few minutes to limit
-              how often the contact form, chat, newsletter signup and visit counter can be used. It is never written to disk or a database.
+              how often the contact form, chat, newsletter and app-alert signups and visit counter can be used. It is never written to disk or a database.
             </>,
           ]}
         />
@@ -96,7 +101,7 @@ export default async function PrivacyPage() {
           items={[
             <>
               <span className="text-foreground">Supabase</span> — hosts the database where enquiries, newsletter
-              signups and visit statistics are stored.
+              and app-alert signups and visit statistics are stored.
             </>,
             <>
               <span className="text-foreground">Resend</span> — delivers the email that tells our team about a new

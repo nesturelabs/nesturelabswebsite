@@ -18,6 +18,7 @@ export type {
   FaqInput,
   FaqItem,
   NewsletterSubscriber,
+  AppWaitlistEntry,
   Project,
   ProjectKind,
   TestimonialInvite,
@@ -108,6 +109,12 @@ export async function submitContactMessage(input: ContactInput): Promise<void> {
 export async function subscribeToNewsletter(email: string, source: string): Promise<void> {
   const { error } = await getPublicClient().from("newsletter_subscribers").insert({ email, source });
   if (error && error.code !== "23505") fail("newsletter signup", error);
+}
+
+/** Adds an address to one app's "notify me" list. Signing up twice counts as success. */
+export async function joinAppWaitlist(app: string, email: string): Promise<void> {
+  const { error } = await getPublicClient().from("app_waitlist").insert({ app, email });
+  if (error && error.code !== "23505") fail("app waitlist signup", error);
 }
 
 /** Who a testimonial invite link is for, or null if it is unknown, used or expired (see submit_testimonial in the migrations). */
