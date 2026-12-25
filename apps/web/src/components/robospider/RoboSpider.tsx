@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -25,6 +25,7 @@ import {
   type Pt,
 } from "./motion";
 import { modeAfterClose, modeOnOpen, type Mode } from "./modes";
+import { guideTarget } from "./guide";
 
 // Loaded on first open, like ChatWidget does, so pages where nobody chats don't pay for it.
 const ChatPanel = dynamic(
@@ -81,11 +82,16 @@ export function RoboSpider({
   const [following, setFollowing] = useState(false);
   const [talking, setTalking] = useState(false);
   const [bubble, setBubble] = useState(false);
+  const [bubbleText, setBubbleText] = useState<string | null>(null); // a guide line replaces the greeting
   const [finePointer, setFinePointer] = useState(false);
   const [still, setStill] = useState(false); // prefers-reduced-motion
   // Everything below reads window, so render nothing until mounted (no server render, no hydration mismatch).
   const [ready, setReady] = useState(false);
   const footerOnScreen = useRef(false);
+  const router = useRouter();
+  // While guiding: the spot it points at (front legs reach for it) and until when.
+  const pointAt = useRef<Pt | null>(null);
+  const pointUntil = useRef(0);
 
   const rig = useRef(createRig());
   const pos = useRef<Pt>({ x: 0, y: 0 });
@@ -205,9 +211,12 @@ export function RoboSpider({
       // Advance along the path.
       const p = path.current;
       let moving = false;
-      if (p && (m === "roam" || m === "follow" || m === "nest")) {
+      if (
+        p &&
+        (m === "roam" || m === "follow" || m === "nest" || m === "guide")
+      ) {
         const speed =
-          m === "follow"
+          m === "follow" || m === "guide"
             ? FOLLOW_SPEED
             : m === "nest"
               ? HOME_SPEED
@@ -222,17 +231,24 @@ export function RoboSpider({
           if (m === "roam") {
             restUntil.current = now + 3000 + Math.random() * 5000;
             setMode("rest");
+          } else if (m === "guide") {
+            restUntil.current = now + 8000; // stay by what it's showing for a while
+            setMode("rest");
           }
         }
       }
 
       // Standing still: face the cursor when it's near, and reach for it.
+      // Guiding: look at and reach for the highlighted spot instead of the cursor.
+      const showing =
+        pointAt.current && now < pointUntil.current ? pointAt.current : null;
       const near =
-        m !== "drag" &&
+        showing ??
+        (m !== "drag" &&
         c &&
         Math.hypot(c.x - pos.current.x, c.y - pos.current.y) < 220
           ? c
-          : null;
+          : null);
       if (!moving && near)
         heading.current = Math.atan2(
           near.y - pos.current.y,
@@ -327,9 +343,83 @@ export function RoboSpider({
   }, []);
   useEffect(() => {
     if (!bubble) return;
-    const hide = setTimeout(() => setBubble(false), 6000);
+    const hide = setTimeout(() => {
+      setBubble(false);
+      setBubbleText(null);
+    }, 6000);
     return () => clearTimeout(hide);
   }, [bubble]);
+
+  // "Show me…" from the chat (ChatPanel re-emits the show_on_site tool as this window event).
+  useEffect(() => {
+    const onGuide = (e: Event) => {
+      const detail =
+        (
+          e as CustomEvent<{
+            place?: unknown;
+            highlight?: unknown;
+            say?: unknown;
+          }>
+        ).detail ?? {};
+      const target =
+        typeof detail.place === "string"
+          ? guideTarget(
+              detail.place,
+              typeof detail.highlight === "string"
+                ? detail.highlight
+                : undefined,
+            )
+          : null;
+      if (!target) return;
+      if (chatOpenRef.current) closeRef.current(); // the page is what they asked to see; the chat stays mounted
+      if (window.location.pathname !== target.path)
+        router.push(target.path, { scroll: false });
+
+      let tries = 0;
+      const find = () => {
+        const hit = document.querySelector(target.selector);
+        // A project link sits inside its card: point at the whole card.
+        const el =
+          (typeof detail.highlight === "string"
+            ? hit?.closest("article, [data-mascot-card]")
+            : null) ?? hit;
+        if (!el) {
+          if (++tries < 30) setTimeout(find, 100); // up to 3 s for the new page to render
+          return;
+        }
+        el.scrollIntoView({
+          behavior: still ? "auto" : "smooth",
+          block: "center",
+        });
+        el.setAttribute("data-robo-highlight", "");
+        setTimeout(() => el.removeAttribute("data-robo-highlight"), 4000);
+        setBubbleText(
+          typeof detail.say === "string" ? detail.say.slice(0, 90) : null,
+        );
+        setBubble(true);
+        // Walk over once the smooth scroll has settled; on the homepage it stays in the nest (trace spider rule).
+        setTimeout(
+          () => {
+            const r = el.getBoundingClientRect();
+            pointAt.current = {
+              x: r.left + r.width / 2,
+              y: r.top + r.height / 2,
+            };
+            pointUntil.current = performance.now() + 9000;
+            if (still || modeRef.current === "nest") return;
+            const side =
+              r.right + 60 < window.innerWidth ? r.right + 40 : r.left - 40;
+            walkTo(clampToView({ x: side, y: r.top + r.height / 2 }, view()));
+            setMode("guide");
+          },
+          still ? 0 : 800,
+        );
+      };
+      find();
+    };
+    window.addEventListener("robospider:guide", onGuide);
+    return () => window.removeEventListener("robospider:guide", onGuide);
+  }, [router, still, walkTo, setMode]);
 
   function openChat() {
     setBubble(false);
@@ -420,6 +510,7 @@ export function RoboSpider({
 
   return (
     <>
+      <style>{`[data-robo-highlight]{outline:2px solid #E50914;outline-offset:6px;border-radius:18px;box-shadow:0 0 0 8px rgba(229,9,20,.12),0 0 48px rgba(229,9,20,.45);transition:box-shadow .3s}`}</style>
       <svg
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-[45] h-full w-full overflow-visible"
@@ -476,7 +567,7 @@ export function RoboSpider({
             top: Math.max(12, spiderAt.y - 90),
           }}
         >
-          {greeting}
+          {bubbleText ?? greeting}
         </button>
       )}
 

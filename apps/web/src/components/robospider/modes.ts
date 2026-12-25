@@ -1,4 +1,4 @@
-export type Mode = "nest" | "roam" | "rest" | "follow" | "drag" | "chat";
+export type Mode = "nest" | "roam" | "rest" | "follow" | "drag" | "chat" | "guide";
 
 /** Opening the chat stops the spider — except in the homepage nest, which must not turn into a second spider. */
 export function modeOnOpen(mode: Mode): Mode {
