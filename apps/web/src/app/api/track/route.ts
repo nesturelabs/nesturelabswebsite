@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { recordPageView } from "@nesturelabs/db";
-import { cleanPath, countryFrom, deviceFrom, isBot, referrerHost } from "@/lib/visits";
+import { campaignTag, cleanPath, countryFrom, deviceFrom, isBot, referrerHost } from "@/lib/visits";
 import { clientIp, createRateLimiter } from "@/lib/rateLimit";
 
 const MAX_BODY = 2000;
@@ -37,6 +37,8 @@ export async function POST(req: Request) {
   const view = {
     path,
     referrerHost: isEntry ? referrerHost(body.referrer, req.headers.get("host")) : null,
+    // Same rule as the referrer: a tag on an inner page view is not a landing.
+    campaignTag: isEntry ? campaignTag(body.landing) : null,
     country: countryFrom(req.headers),
     device: deviceFrom(userAgent!),
     isEntry,

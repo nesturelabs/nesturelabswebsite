@@ -136,12 +136,17 @@ export async function submitTestimonial(
 
 /** Insert-only, like contact messages: the publishable key can record a view but never read views back. */
 export async function recordPageView(input: PageViewInput): Promise<void> {
-  const { error } = await getPublicClient().from("page_views").insert({
+  const row = {
     path: input.path,
     referrer_host: input.referrerHost,
     country: input.country,
     device: input.device,
     is_entry: input.isEntry,
-  });
+  };
+  // campaign_tag only when there is one, so untagged views keep inserting before the campaign migration runs;
+  // a tagged view that hits the missing column is retried without its tag rather than lost.
+  const insert = (r: typeof row & { campaign_tag?: string }) => getPublicClient().from("page_views").insert(r);
+  let { error } = await insert(input.campaignTag ? { ...row, campaign_tag: input.campaignTag } : row);
+  if (error && input.campaignTag && /campaign_tag|schema cache/i.test(error.message)) ({ error } = await insert(row));
   if (error) fail("page view", error);
 }

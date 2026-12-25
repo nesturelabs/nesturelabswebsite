@@ -74,16 +74,16 @@ export async function GET(req: Request) {
         blogDrafts: posts.filter((p) => !p.published).length,
         projects: projects.length,
       },
-      // Where visitors came from. The office uses this to tell whether a
-      // campaign post brought anyone: page_views records referrer_host but
-      // no query string, so this attributes to a NETWORK and never to an
-      // individual post. Anything finer needs tagged links on the posts and
-      // the site recording them.
+      // Where visitors came from. referrers attributes to a NETWORK (the
+      // referring host); campaigns attributes to the post or ad itself, for
+      // links tagged ?from=<tag>. page_views keeps no query string otherwise.
       traffic: {
         days,
         visits: stats.visits,
         views: stats.views,
         referrers: stats.referrers.slice(0, 15),
+        // Landings per ?from= tag on the campaign link: a post or ad, never a person.
+        campaigns: stats.campaigns,
       },
     });
   } catch (err) {

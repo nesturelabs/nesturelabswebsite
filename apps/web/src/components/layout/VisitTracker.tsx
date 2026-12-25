@@ -11,7 +11,10 @@ function sameSite(referrer: string): boolean {
   }
 }
 
-/** Sends one cookieless beacon per page view. Nothing identifying leaves the browser: just the path, and on landing, the referrer. */
+/**
+ * Sends one cookieless beacon per page view. Nothing identifying leaves the browser: just the path, and on landing,
+ * the referrer and the campaign tag (?from=) — only that one parameter, never the rest of the query string.
+ */
 export function VisitTracker() {
   const pathname = usePathname();
   const firstView = useRef(true);
@@ -30,7 +33,9 @@ export function VisitTracker() {
     const referrer = isFirst ? document.referrer : "";
     const entry = isFirst && !sameSite(referrer);
 
-    navigator.sendBeacon("/api/track", JSON.stringify({ path: pathname, referrer, entry }));
+    const from = entry ? new URLSearchParams(window.location.search).get("from") : null;
+    const landing = from ? `${pathname}?from=${encodeURIComponent(from)}` : undefined;
+    navigator.sendBeacon("/api/track", JSON.stringify({ path: pathname, referrer, entry, landing }));
   }, [pathname]);
 
   return null;

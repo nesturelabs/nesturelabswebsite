@@ -28,6 +28,21 @@ export function cleanPath(path: unknown): string | null {
   return bare.length <= 300 ? bare : null;
 }
 
+/**
+ * The campaign a landing came from: the landing URL's `from` parameter (e.g. ?from=fb-launch), lowercased, only
+ * a-z, 0-9 and "-", at most 32 chars; null if absent or nothing is left. It names a post or ad, never a person.
+ */
+export function campaignTag(url: unknown): string | null {
+  if (typeof url !== "string" || !url) return null;
+  try {
+    const raw = new URL(url, "https://localhost").searchParams.get("from") ?? "";
+    const tag = raw.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 32);
+    return tag || null;
+  } catch {
+    return null;
+  }
+}
+
 /** Just the referring site's hostname, without "www."; null for our own site, a non-web URL, or anything unparsable. */
 export function referrerHost(referrer: unknown, ownHost: string | null): string | null {
   if (typeof referrer !== "string" || !referrer) return null;

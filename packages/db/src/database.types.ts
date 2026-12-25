@@ -59,6 +59,7 @@ export type Database = {
           country: string | null;
           device: string;
           is_entry: boolean;
+          campaign_tag: string | null;
           created_at: string;
         };
         Insert: {
@@ -68,6 +69,7 @@ export type Database = {
           country?: string | null;
           device: string;
           is_entry?: boolean;
+          campaign_tag?: string | null;
           created_at?: string;
         };
         Update: {
@@ -77,6 +79,7 @@ export type Database = {
           country?: string | null;
           device?: string;
           is_entry?: boolean;
+          campaign_tag?: string | null;
           created_at?: string;
         };
         Relationships: [];

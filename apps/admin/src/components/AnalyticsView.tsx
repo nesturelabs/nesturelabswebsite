@@ -88,6 +88,7 @@ export function AnalyticsView({ stats, days }: { stats: PageViewStats; days: num
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             <Breakdown title="Top pages" unit="views" rows={stats.pages} />
             <Breakdown title="Where visits come from" unit="visits" rows={stats.referrers} />
+            <Breakdown title="Campaigns (?from= tag on the link)" unit="visits" rows={stats.campaigns} />
             <Breakdown
               title="Countries"
               unit="visits"

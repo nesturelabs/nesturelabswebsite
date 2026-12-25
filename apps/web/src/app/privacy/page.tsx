@@ -55,8 +55,9 @@ export default async function PrivacyPage() {
             </>,
             <>
               <span className="text-foreground">Visit statistics.</span> When you view a page we record which page it
-              was, the website that sent you here (just its name, such as google.com), your country as reported by our
-              hosting provider, and whether you are on a phone, tablet or computer. We do not store your IP address,
+              was, the website that sent you here (just its name, such as google.com), the campaign label if the link
+              you followed carried one (such as fb-launch — it names our post or ad, not you), your country as reported
+              by our hosting provider, and whether you are on a phone, tablet or computer. We do not store your IP address,
               browser details or any identifier, and we set no cookies, so these figures cannot be tied to you or
               followed from one visit to the next. If your browser sends a Do Not Track or Global Privacy Control signal,
               nothing is recorded. Visit statistics are deleted after 13 months.

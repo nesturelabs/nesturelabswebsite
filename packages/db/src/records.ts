@@ -320,6 +320,8 @@ export interface PageViewInput {
   country: string | null;
   device: Device;
   isEntry: boolean;
+  /** From the landing URL's ?from= (entry views only); names a post or ad, never a person. */
+  campaignTag: string | null;
 }
 
 export interface CountRow {
@@ -336,6 +338,8 @@ export interface PageViewStats {
   referrers: CountRow[];
   countries: CountRow[];
   devices: CountRow[];
+  /** Entry visits per campaign tag (label = tag), top 20. */
+  campaigns: CountRow[];
 }
 
 /**

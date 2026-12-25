@@ -333,7 +333,9 @@ export async function getPageViewStats(days: number): Promise<PageViewStats> {
   const since = new Date(Date.now() - days * 86_400_000).toISOString();
   const { data, error } = await getAdminClient().rpc("page_view_stats", { since });
   if (error) fail("page view stats", error);
-  return data as unknown as PageViewStats;
+  const stats = data as unknown as PageViewStats;
+  // Older page_view_stats (before the campaign migration) has no campaigns key.
+  return { ...stats, campaigns: stats.campaigns ?? [] };
 }
 
 // --- Backup restore --------------------------------------------------------
