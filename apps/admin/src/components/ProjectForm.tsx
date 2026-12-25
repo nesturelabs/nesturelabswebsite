@@ -4,6 +4,7 @@ import { Button, Input, Textarea, FieldLabel } from "@nesturelabs/ui";
 import { saveProject } from "@/lib/actions";
 import { ImageField } from "@/components/ImageField";
 import { ScreenshotsField } from "@/components/ScreenshotsField";
+import { AiDraft } from "@/components/AiDraft";
 import type { Project } from "@nesturelabs/db";
 
 export function ProjectForm({ project }: { project?: Project }) {
@@ -63,6 +64,7 @@ export function ProjectForm({ project }: { project?: Project }) {
         </div>
       </div>
       <ImageField name="imageUrl" label="Image" defaultValue={project?.imageUrl} />
+      <AiDraft kind="caseStudy" />
       <div>
         <FieldLabel>Case study</FieldLabel>
         <Textarea name="body" rows={12} defaultValue={project?.body ?? ""} />

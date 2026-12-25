@@ -6,7 +6,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
-import { parseScreenshots, siteContentSchema, slugify, storeLink, type SiteContent } from "@nesturelabs/content";
+import { defaultSiteContent, parseScreenshots, siteContentSchema, slugify, storeLink, type SiteContent } from "@nesturelabs/content";
 import * as db from "@nesturelabs/db/admin";
 import type { ProjectInput } from "@nesturelabs/db";
 import { auth } from "@/auth";
@@ -14,6 +14,8 @@ import { checkNewPassword, checkPassword } from "@/lib/password";
 import { checkImage, imageExtension } from "@/lib/media";
 import { backupSchema, MAX_BACKUP_BYTES } from "@/lib/backup";
 import { parseLeadUpdate, type LeadUpdate } from "@/lib/pipeline";
+import { parseDraftRequest, type DraftKind } from "@/lib/aiDraft";
+import { writeDraft } from "@/lib/aiWriter";
 
 async function requireAuth() {
   const session = await auth();
@@ -447,4 +449,21 @@ export async function restoreSiteVersion(id: number) {
   await saveSiteContent(parsed.data, session.user.email ?? null);
   revalidatePath("/", "layout");
   redirect(`/settings?restored=${id}`);
+}
+
+export type DraftResult = { error: string } | { fields: Record<string, string> };
+
+/** An AI draft for the blog or case-study form. Fills the form only: nothing is saved until the editor saves. */
+export async function draftWithAi(kind: DraftKind, input: Record<string, string>): Promise<DraftResult> {
+  await requireAuth();
+  const req = parseDraftRequest(kind, input);
+  if (!req.ok) return { error: req.error };
+  const parsed = siteContentSchema.safeParse(await db.getSiteSettings().catch(() => null));
+  const content = parsed.success ? parsed.data : defaultSiteContent;
+  const result = await writeDraft(req.value, {
+    name: content.company.name,
+    location: content.company.location,
+    services: content.services.map((s) => s.title),
+  });
+  return result.ok ? { fields: result.fields } : { error: result.error };
 }

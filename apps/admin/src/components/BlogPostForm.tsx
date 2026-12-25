@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Button, Input, Textarea, FieldLabel } from "@nesturelabs/ui";
 import { saveBlogPost } from "@/lib/actions";
 import { ImageField } from "@/components/ImageField";
+import { AiDraft } from "@/components/AiDraft";
 import type { BlogPost } from "@nesturelabs/db";
 
 const selectClass =
@@ -17,6 +18,7 @@ export function BlogPostForm({ post, defaultDate }: { post?: BlogPost; defaultDa
 
   return (
     <form action={formAction} className="flex max-w-3xl flex-col gap-4">
+      <AiDraft kind="blog" />
       <div>
         <FieldLabel>Title</FieldLabel>
         <Input name="title" required defaultValue={value("title", post?.title)} />
