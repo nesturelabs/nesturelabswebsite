@@ -316,6 +316,65 @@ export const leadEmailsSchema = z
   .default(DEFAULT_LEAD_EMAILS);
 
 /** The robot spider that carries the AI chat. "off" falls back to the plain round chat button. */
+/**
+ * The /estimate page. Prices are text so the admin editor can edit them; blank = not offered yet. The page
+ * stays hidden (redirects to /contact) until at least one project type has a price.
+ */
+export const DEFAULT_ESTIMATOR = {
+  title: "Estimate your project",
+  intro: "Pick what you need and see a rough price range in seconds. The final quote follows a free consultation.",
+  currency: "LKR",
+  typeLabel: "What are we building?",
+  featuresLabel: "What should it include?",
+  timelineLabel: "How soon?",
+  resultLabel: "Estimated range",
+  disclaimer: "A rough guide, not a quote. Every project is priced properly once we understand it.",
+  ctaButton: "Get a proper quote",
+  successText: "Thanks — we'll send you a detailed quote within one business day.",
+  ctaLink: "Not sure about budget? Get a rough estimate →",
+  projectTypes: [
+    { name: "Business website", min: "", max: "" },
+    { name: "Web application", min: "", max: "" },
+    { name: "Mobile app", min: "", max: "" },
+    { name: "E-commerce store", min: "", max: "" },
+    { name: "AI chatbot or agent", min: "", max: "" },
+  ],
+  features: [
+    { name: "Admin panel / CMS", min: "", max: "" },
+    { name: "Online payments", min: "", max: "" },
+    { name: "User accounts & login", min: "", max: "" },
+    { name: "AI assistant", min: "", max: "" },
+    { name: "Multiple languages", min: "", max: "" },
+    { name: "Third-party integrations", min: "", max: "" },
+  ],
+  timelines: [
+    { name: "Standard", multiplier: "1" },
+    { name: "Fast-track", multiplier: "1.25" },
+    { name: "Flexible", multiplier: "0.9" },
+  ],
+};
+
+const pricedItem = z.object({ name: z.string(), min: z.string().default(""), max: z.string().default("") });
+
+export const estimatorSchema = z
+  .object({
+    title: z.string().default(DEFAULT_ESTIMATOR.title),
+    intro: z.string().default(DEFAULT_ESTIMATOR.intro),
+    currency: z.string().default(DEFAULT_ESTIMATOR.currency),
+    typeLabel: z.string().default(DEFAULT_ESTIMATOR.typeLabel),
+    featuresLabel: z.string().default(DEFAULT_ESTIMATOR.featuresLabel),
+    timelineLabel: z.string().default(DEFAULT_ESTIMATOR.timelineLabel),
+    resultLabel: z.string().default(DEFAULT_ESTIMATOR.resultLabel),
+    disclaimer: z.string().default(DEFAULT_ESTIMATOR.disclaimer),
+    ctaButton: z.string().default(DEFAULT_ESTIMATOR.ctaButton),
+    successText: z.string().default(DEFAULT_ESTIMATOR.successText),
+    ctaLink: z.string().default(DEFAULT_ESTIMATOR.ctaLink),
+    projectTypes: z.array(pricedItem).default(DEFAULT_ESTIMATOR.projectTypes),
+    features: z.array(pricedItem).default(DEFAULT_ESTIMATOR.features),
+    timelines: z.array(z.object({ name: z.string(), multiplier: z.string().default("1") })).default(DEFAULT_ESTIMATOR.timelines),
+  })
+  .default(DEFAULT_ESTIMATOR);
+
 /** Page-aware lines the robot offers ({title} = the page's heading). Empty = no hint on that kind of page. */
 const DEFAULT_CHAT_SPIDER_HINTS = {
   caseStudy: "Want something like {title}? Ask me.",
@@ -369,6 +428,7 @@ export const siteContentSchema = z.object({
   newsletter: newsletterSchema,
   leadEmails: leadEmailsSchema,
   chatSpider: chatSpiderSchema,
+  estimator: estimatorSchema,
 });
 
 export type SiteContent = z.infer<typeof siteContentSchema>;

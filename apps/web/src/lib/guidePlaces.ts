@@ -17,9 +17,16 @@ export const SITE_SECTIONS: [href: string, label: string][] = [
 const PAGES = ["/", "/about", "/services", "/portfolio", "/blog", "/contact"];
 
 /** Every place on the site the robot spider may be sent to, built from the live content. */
-export function guidePlaces(input: { services: { title: string }[]; projects: { title: string }[]; posts: { slug: string }[] }): string[] {
+export function guidePlaces(input: {
+  services: { title: string }[];
+  projects: { title: string }[];
+  posts: { slug: string }[];
+  /** The cost estimator is live (has prices). */
+  estimate?: boolean;
+}): string[] {
   return [
     ...PAGES,
+    ...(input.estimate ? ["/estimate"] : []),
     ...SITE_SECTIONS.map(([href]) => href),
     ...input.services.map((s) => `/services/${slugify(s.title)}`),
     ...input.projects.map((p) => `/portfolio/${slugify(p.title)}`),

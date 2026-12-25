@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { slugify } from "@nesturelabs/content";
-import { getBlogPosts, getProjects } from "@/lib/data";
+import { getBlogPosts, getProjects, getSiteContent } from "@/lib/data";
+import { estimatorReady } from "@/lib/estimate";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nesturelabs.com";
 
@@ -8,7 +9,8 @@ const PAGES = ["/about", "/services", "/portfolio", "/blog", "/contact", "/priva
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastModified = new Date();
-  const [posts, projects] = await Promise.all([getBlogPosts(), getProjects()]);
+  const [posts, projects, content] = await Promise.all([getBlogPosts(), getProjects(), getSiteContent()]);
+  const pages = estimatorReady(content.estimator) ? [...PAGES, "/estimate"] : PAGES;
   return [
     {
       url: SITE_URL,
@@ -16,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 1,
     },
-    ...PAGES.map((path) => ({
+    ...pages.map((path) => ({
       url: `${SITE_URL}${path}`,
       lastModified,
       changeFrequency: "weekly" as const,

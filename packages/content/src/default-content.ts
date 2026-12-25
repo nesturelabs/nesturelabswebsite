@@ -1,4 +1,4 @@
-import { DEFAULT_BOOKING, DEFAULT_CHAT_SPIDER, DEFAULT_FOOTER, DEFAULT_LEAD_EMAILS, DEFAULT_NAV, DEFAULT_NEWSLETTER, DEFAULT_SECTION_INTROS, DEFAULT_SEO, type BlogPostRecord, type SiteContent, type ProjectRecord } from "./types";
+import { DEFAULT_BOOKING, DEFAULT_CHAT_SPIDER, DEFAULT_ESTIMATOR, DEFAULT_FOOTER, DEFAULT_LEAD_EMAILS, DEFAULT_NAV, DEFAULT_NEWSLETTER, DEFAULT_SECTION_INTROS, DEFAULT_SEO, type BlogPostRecord, type SiteContent, type ProjectRecord } from "./types";
 
 export const defaultSiteContent: SiteContent = {
   hero: {
@@ -30,6 +30,7 @@ export const defaultSiteContent: SiteContent = {
   newsletter: DEFAULT_NEWSLETTER,
   leadEmails: DEFAULT_LEAD_EMAILS,
   chatSpider: DEFAULT_CHAT_SPIDER,
+  estimator: DEFAULT_ESTIMATOR,
   pillars: [
     {
       title: "Web App Development",

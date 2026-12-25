@@ -6,6 +6,7 @@ import { submitContactMessage } from "@nesturelabs/db";
 import type { ChatEvent } from "@/lib/chat";
 import { getBlogPosts, getFaqs, getProjects, getSiteContent, getTestimonials } from "@/lib/data";
 import { guidePlaces, isGuidePlace, SITE_SECTIONS } from "@/lib/guidePlaces";
+import { estimatorReady } from "@/lib/estimate";
 import { emailLead } from "@/lib/leadEmail";
 import { clientIp, createRateLimiter, tooManyRequests } from "@/lib/rateLimit";
 
@@ -126,7 +127,7 @@ async function getPrompt() {
     getFaqs(),
     getBlogPosts(),
   ]);
-  const places = guidePlaces({ services: content.services, projects, posts });
+  const places = guidePlaces({ services: content.services, projects, posts, estimate: estimatorReady(content.estimator) });
   promptCache = {
     system: `${buildSystemPrompt(content, projects, testimonials, faqs)}\n\nPlaces you can show (show_on_site place values):\n${places.join("\n")}`,
     contactEmail: content.company.email,

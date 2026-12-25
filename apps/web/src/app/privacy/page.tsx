@@ -28,8 +28,9 @@ export default async function PrivacyPage() {
         <LegalList
           items={[
             <>
-              <span className="text-foreground">Contact form.</span> Your name, email address and the message you
-              write. We use these to reply to your enquiry.
+              <span className="text-foreground">Contact form and cost estimator.</span> Your name, email address and the message you
+              write — and, for the estimator, the options you picked and the price range it showed. We use these to
+              reply to your enquiry.
             </>,
             <>
               <span className="text-foreground">AI chat assistant.</span> The messages you type into the chat widget.

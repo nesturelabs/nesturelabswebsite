@@ -26,6 +26,7 @@ export const SECTIONS: { key: keyof SiteContent; title: string; description?: st
   { key: "seo", title: "SEO", description: "Browser-tab title and search description for each page. The site name is added after every title except Home's." },
   { key: "booking", title: "Booking", description: "The /book page. Paste your Cal.com or Calendly link to turn it on; while it's empty, booking buttons go to the contact form." },
   { key: "newsletter", title: "Newsletter", description: "The signup box in the footer and under blog posts. Subscribers are listed under Newsletter in the sidebar." },
+  { key: "estimator", title: "Cost estimator", description: "The /estimate page. It stays hidden until at least one project type has a price. Visitors see the range and can ask for a quote; the request lands in Messages." },
   { key: "chatSpider", title: "Chat spider", description: "The robot spider that carries the AI chat. Turn it off to fall back to the plain chat button; the greeting appears once per visit." },
   { key: "leadEmails", title: "Lead emails", description: "The automatic reply a contact-form sender receives. Emails only go out once RESEND_API_KEY is set on the server." },
 ];
@@ -72,6 +73,17 @@ export const FIELDS: Record<string, { label?: string; multiline?: boolean; help?
   "booking.writeInstead": { label: "Contact-form link text" },
   "newsletter.text": { multiline: true },
   "newsletter.success": { label: "Thank-you message" },
+  "estimator.currency": { help: "Three-letter currency code, e.g. LKR or USD." },
+  "estimator.intro": { multiline: true },
+  "estimator.disclaimer": { multiline: true },
+  "estimator.ctaLink": { label: "Link under the contact form", help: "Shown in the call-to-action once the estimator is live." },
+  "estimator.projectTypes": { help: "Base price range for each kind of project. Leave both prices empty to hide one." },
+  "estimator.features": { help: "Added on top of the project type when ticked. Leave both prices empty to hide one." },
+  "estimator.projectTypes.min": { label: "From", help: "Numbers only, e.g. 150000 (commas are fine)." },
+  "estimator.projectTypes.max": { label: "To" },
+  "estimator.features.min": { label: "From" },
+  "estimator.features.max": { label: "To" },
+  "estimator.timelines.multiplier": { label: "Price multiplier", help: "1 = normal price, 1.25 = 25% more, 0.9 = 10% less." },
   "chatSpider.enabled": {
     label: "Robot spider",
     options: [

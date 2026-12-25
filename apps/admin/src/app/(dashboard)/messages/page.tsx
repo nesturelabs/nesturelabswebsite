@@ -74,6 +74,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                     {m.name} · <span className="font-normal text-muted">{m.email}</span>
                   </span>
                   {m.source === "chatbot" && <Badge className="border-[#E50914]/50 text-[#F5F5F5]">AI chat</Badge>}
+                  {m.source === "estimator" && <Badge className="border-[#E50914]/50 text-[#F5F5F5]">Estimate</Badge>}
                 </div>
                 <p className="mt-2 max-w-xl whitespace-pre-wrap text-sm text-muted">{m.message}</p>
                 <div className="mt-2 text-xs text-muted">{m.createdAt.toLocaleString()}</div>

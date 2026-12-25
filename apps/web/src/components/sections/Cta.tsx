@@ -3,6 +3,8 @@ import { Reveal } from "@/components/ui/Reveal";
 import type { SectionHeading } from "@/components/sections/heading";
 import { ContactForm } from "@/components/sections/ContactForm";
 import { embedUrl } from "@/lib/booking";
+import Link from "next/link";
+import { estimatorReady } from "@/lib/estimate";
 
 export function Cta({
   content,
@@ -45,6 +47,11 @@ export function Cta({
                 </span>
               ))}
             </div>
+            {estimatorReady(content.estimator) && (
+              <Link href="/estimate" className="text-[13.5px] text-muted underline-offset-4 hover:text-foreground hover:underline">
+                {content.estimator.ctaLink}
+              </Link>
+            )}
           </div>
           <span
             aria-hidden

@@ -13,4 +13,8 @@ for (const p of ["/", "/about", "/services", "/portfolio", "/blog", "/contact", 
 for (const p of ["/portfolio/nope", "https://evil.com", "//evil.com", "/admin", "/portfolio/docscan?x=1", ""]) {
   assert.equal(isGuidePlace(p, places), false, `refused: ${p}`);
 }
+// The estimator is a place only once it is live (priced).
+assert.equal(isGuidePlace("/estimate", places), false, "estimator not live: not a place");
+const live = guidePlaces({ services: [], projects: [], posts: [], estimate: true });
+assert.ok(isGuidePlace("/estimate", live), "estimator live: a place");
 console.log("guidePlaces checks passed");
