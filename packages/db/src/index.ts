@@ -3,7 +3,7 @@
 // Secret-key operations live in "@nesturelabs/db/admin".
 import { fail, getPublicClient } from "./client";
 import { toBlogPost, toFaqItem, toProject, toTestimonial } from "./records";
-import type { BlogPost, ContactInput, FaqItem, PageViewInput, Project, Testimonial } from "./records";
+import type { BlogPost, ChatQuestionInput, ContactInput, FaqItem, PageViewInput, Project, Testimonial } from "./records";
 
 export type {
   AdminUser,
@@ -19,6 +19,8 @@ export type {
   FaqItem,
   NewsletterSubscriber,
   AppWaitlistEntry,
+  ChatQuestionInput,
+  ChatQuestionStats,
   Project,
   ProjectKind,
   TestimonialInvite,
@@ -142,6 +144,14 @@ export async function submitTestimonial(
 }
 
 /** Insert-only, like contact messages: the publishable key can record a view but never read views back. */
+/** Logs one chat question. Insert-only; the caller treats a failure as a side effect, never a reason to stop the chat. */
+export async function recordChatQuestion(input: ChatQuestionInput): Promise<void> {
+  const { error } = await getPublicClient()
+    .from("chat_questions")
+    .insert({ question: input.question, showed_place: input.showedPlace, captured_lead: input.capturedLead });
+  if (error) fail("chat question", error);
+}
+
 export async function recordPageView(input: PageViewInput): Promise<void> {
   const row = {
     path: input.path,

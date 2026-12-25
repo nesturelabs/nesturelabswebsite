@@ -33,6 +33,12 @@ export type Database = {
         };
         Relationships: [];
       };
+      chat_questions: {
+        Row: { id: number; question: string; showed_place: string | null; captured_lead: boolean; created_at: string };
+        Insert: { id?: never; question: string; showed_place?: string | null; captured_lead?: boolean; created_at?: string };
+        Update: { id?: never; question?: string; showed_place?: string | null; captured_lead?: boolean; created_at?: string };
+        Relationships: [];
+      };
       app_waitlist: {
         Row: { id: number; app: string; email: string; created_at: string };
         Insert: { id?: never; app: string; email: string; created_at?: string };
@@ -336,6 +342,10 @@ export type Database = {
         Returns: boolean;
       };
       page_view_stats: {
+        Args: { since: string };
+        Returns: Json;
+      };
+      chat_question_stats: {
         Args: { since: string };
         Returns: Json;
       };

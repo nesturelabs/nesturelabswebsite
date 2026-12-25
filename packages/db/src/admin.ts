@@ -21,6 +21,7 @@ import {
 } from "./records";
 import type {
   AppWaitlistEntry,
+  ChatQuestionStats,
   AdminUser,
   PageViewStats,
   BlogPost,
@@ -382,6 +383,25 @@ export async function getPageViewStats(days: number): Promise<PageViewStats> {
   const stats = data as unknown as PageViewStats;
   // Older page_view_stats (before the campaign migration) has no campaigns key.
   return { ...stats, campaigns: stats.campaigns ?? [] };
+}
+
+/** Chat questions since `days` ago. Throws while the chat-questions migration is unapplied (missing function). */
+export async function getChatQuestionStats(days: number): Promise<ChatQuestionStats> {
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const { data, error } = await getAdminClient().rpc("chat_question_stats", { since });
+  if (error) fail("chat question stats", error);
+  const s = data as unknown as {
+    total: number;
+    with_place: number;
+    captured: number;
+    recent: { question: string; showed_place: string | null; captured_lead: boolean; created_at: string }[];
+  };
+  return {
+    total: s.total,
+    withPlace: s.with_place,
+    captured: s.captured,
+    recent: s.recent.map((r) => ({ question: r.question, showedPlace: r.showed_place, capturedLead: r.captured_lead, createdAt: r.created_at })),
+  };
 }
 
 // --- Backup restore --------------------------------------------------------

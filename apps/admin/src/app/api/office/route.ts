@@ -46,12 +46,17 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const days = Math.min(90, Math.max(1, Number(url.searchParams.get("days")) || 14));
 
-    const [messages, unread, posts, projects, stats] = await Promise.all([
+    const [messages, unread, posts, projects, stats, chat] = await Promise.all([
       db.listContactSubmissions({ archived: false }),
       db.countUnreadMessages(),
       db.listBlogPosts(),
       db.listProjects(),
       db.getPageViewStats(days),
+      // null until 20261229000000_chat_questions.sql runs, so the rest still answers.
+      db.getChatQuestionStats(days).catch((err: Error) => {
+        if (/schema cache|does not exist/i.test(err.message)) return null;
+        throw err;
+      }),
     ]);
 
     return Response.json({
@@ -84,6 +89,20 @@ export async function GET(req: Request) {
         referrers: stats.referrers.slice(0, 15),
         // Landings per ?from= tag on the campaign link: a post or ad, never a person.
         campaigns: stats.campaigns,
+      },
+      // What visitors asked the chatbot over the same window: scrubbed question text and two flags,
+      // nothing about who asked. with_place = the bot could show them something; captured = a lead was saved.
+      chat: chat && {
+        days,
+        total: chat.total,
+        with_place: chat.withPlace,
+        captured: chat.captured,
+        recent: chat.recent.map((r) => ({
+          question: r.question,
+          showed_place: r.showedPlace,
+          captured_lead: r.capturedLead,
+          created_at: r.createdAt,
+        })),
       },
     });
   } catch (err) {
