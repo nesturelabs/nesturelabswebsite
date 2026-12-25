@@ -4,6 +4,8 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { FaqRecord, SectionIntro } from "@nesturelabs/content";
 import { Reveal } from "@/components/ui/Reveal";
+import { JsonLd } from "@/components/ui/JsonLd";
+import { faqLd } from "@/lib/structuredData";
 import { useMascotSection } from "@/components/mascot/context/MascotContext";
 
 export function Faq({ faqs, intro }: { faqs: FaqRecord[]; intro: SectionIntro }) {
@@ -12,6 +14,7 @@ export function Faq({ faqs, intro }: { faqs: FaqRecord[]; intro: SectionIntro })
 
   return (
     <section id="faq" className="mx-auto max-w-[1440px] px-5 py-20 sm:px-10 lg:px-20">
+      <JsonLd data={faqLd(faqs)} />
       <Reveal>
         <div className="flex items-center gap-2.5 font-mono text-[10.5px] tracking-[0.22em] text-accent">
           <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_#E50914]" />

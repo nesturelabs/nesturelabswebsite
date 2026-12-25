@@ -11,7 +11,8 @@ import { BackgroundDepth } from "@/components/layout/BackgroundDepth";
 import { VisitTracker } from "@/components/layout/VisitTracker";
 import { getSiteContent } from "@/lib/data";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nesturelabs.com";
+import { SITE_URL } from "@/lib/structuredData";
+import { JsonLd } from "@/components/ui/JsonLd";
 
 export async function generateMetadata(): Promise<Metadata> {
   const content = await getSiteContent();
@@ -60,6 +61,8 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: {
       canonical: SITE_URL,
     },
+    // Search Console's HTML-tag check: the token from Search Console → Add property → HTML tag.
+    ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
   };
 }
 
@@ -83,10 +86,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" className={`${poppins.variable} ${inter.variable} ${jetbrainsMono.variable}`}>
       <body className="antialiased">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
+        <JsonLd data={jsonLd} />
         {/* Framer Motion has its own reduced-motion handling, separate from
             the CSS `@media (prefers-reduced-motion: reduce)` rule in
             globals.css (which only zeroes plain CSS animations/transitions).

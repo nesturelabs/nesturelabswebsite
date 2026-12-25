@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import Markdown from "react-markdown";
 import { slugify } from "@nesturelabs/content";
 import { getProjects, getSiteContent } from "@/lib/data";
+import { JsonLd } from "@/components/ui/JsonLd";
+import { softwareLd, SITE_URL } from "@/lib/structuredData";
 import { notFoundMetadata } from "@/lib/seo";
 import { markdown } from "@/components/ui/markdown";
 import { Reveal } from "@/components/ui/Reveal";
@@ -37,12 +39,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function CaseStudyPage({ params }: { params: Promise<{ slug: string }> }) {
-  const [project, { booking }] = await Promise.all([findProject((await params).slug), getSiteContent()]);
+  const [project, { booking, company }] = await Promise.all([findProject((await params).slug), getSiteContent()]);
   if (!project) notFound();
   const preview = await canPreview(project.liveUrl);
 
   return (
     <main>
+      <JsonLd data={softwareLd(project, slugify(project.title), { url: SITE_URL, name: company.name })} />
       <article className="mx-auto max-w-[860px] px-5 pb-24 pt-32 sm:px-10 sm:pt-40">
         <Reveal>
           <Link href="/portfolio" className="inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-foreground">

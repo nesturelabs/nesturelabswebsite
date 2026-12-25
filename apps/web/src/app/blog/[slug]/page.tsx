@@ -9,6 +9,8 @@ import { NewsletterSignup } from "@/components/ui/NewsletterSignup";
 import { readTime } from "@/lib/readTime";
 import { Reveal } from "@/components/ui/Reveal";
 import { CoverImage } from "@/components/ui/CoverImage";
+import { JsonLd } from "@/components/ui/JsonLd";
+import { articleLd, SITE_URL } from "@/lib/structuredData";
 
 // Posts are edited in the admin, so render on demand and revalidate on the
 // site's usual cadence instead of pinning a list of slugs at build time.
@@ -45,11 +47,12 @@ function formatDate(isoDate: string): string {
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [post, { newsletter }] = await Promise.all([getBlogPost(slug), getSiteContent()]);
+  const [post, { newsletter, company }] = await Promise.all([getBlogPost(slug), getSiteContent()]);
   if (!post) notFound();
 
   return (
     <main>
+      <JsonLd data={articleLd(post, { url: SITE_URL, name: company.name })} />
       <article className="mx-auto max-w-[760px] px-5 pb-24 pt-32 sm:px-10 sm:pt-40">
         <Reveal>
           <Link href="/blog" className="inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-foreground">
