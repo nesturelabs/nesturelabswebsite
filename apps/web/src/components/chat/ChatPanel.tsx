@@ -133,6 +133,9 @@ export function ChatPanel({ companyName, hidden, onClose }: { companyName: strin
       patchLast((m) => ({ ...m, content: m.content + event.text }));
     } else if (event.type === "lead_saved") {
       patchLast((m) => ({ ...m, leadSaved: true }));
+    } else if (event.type === "guide") {
+      // Handed to the robot spider (components/robospider), which takes the visitor there.
+      window.dispatchEvent(new CustomEvent("robospider:guide", { detail: event }));
     } else {
       patchLast((m) =>
         m.content ? { ...m, content: `${m.content}\n\n_${event.message}_` } : { ...m, content: event.message, failed: true },

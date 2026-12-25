@@ -4,7 +4,8 @@ import * as z from "zod/v4";
 import type { FaqRecord, ProjectRecord, SiteContent, TestimonialRecord } from "@nesturelabs/content";
 import { submitContactMessage } from "@nesturelabs/db";
 import type { ChatEvent } from "@/lib/chat";
-import { getFaqs, getProjects, getSiteContent, getTestimonials } from "@/lib/data";
+import { getBlogPosts, getFaqs, getProjects, getSiteContent, getTestimonials } from "@/lib/data";
+import { guidePlaces, isGuidePlace, SITE_SECTIONS } from "@/lib/guidePlaces";
 import { emailLead } from "@/lib/leadEmail";
 import { clientIp, createRateLimiter, tooManyRequests } from "@/lib/rateLimit";
 
@@ -47,22 +48,19 @@ const leadSchema = z.object({
 
 type Lead = z.infer<typeof leadSchema>;
 
-// In-page anchors the assistant may link to. Keep in sync with the section ids
-// in components/sections (the homepage is the whole site).
-const SITE_SECTIONS = [
-  ["/#services", "Services: what we build"],
-  ["/#why", "Why us / about the studio"],
-  ["/#process", "How a project runs, step by step"],
-  ["/#results", "Results and headline numbers"],
-  ["/#portfolio", "Portfolio: past projects"],
-  ["/#testimonials", "What clients say"],
-  ["/#stack", "Tech stack"],
-  ["/#blog", "Blog"],
-  ["/#faq", "FAQ"],
-  ["/#cta", "Contact form, to get in touch or start a project"],
-]
-  .map(([href, label]) => `- ${href}: ${label}`)
-  .join("\n");
+// In-page anchors the assistant may link to (the list lives with the guide allowlist).
+const SITE_SECTION_LINES = SITE_SECTIONS.map(([href, label]) => `- ${href}: ${label}`).join("\n");
+
+const guideSchema = z.object({
+  place: z.string().max(200).describe("Where to take the visitor: exactly one of the places listed under 'Places you can show'"),
+  highlight: z
+    .string()
+    .regex(/^[a-z0-9-]+$/)
+    .max(120)
+    .optional()
+    .describe("Optional: the slug of one project whose card to point at, e.g. docscan"),
+  say: z.string().trim().min(1).max(90).describe("One short line the robot spider says while pointing, in the visitor's language"),
+});
 
 function buildSystemPrompt(content: SiteContent, projects: ProjectRecord[], testimonials: TestimonialRecord[], faqs: FaqRecord[]): string {
   const { company } = content;
@@ -83,6 +81,7 @@ How to reply:
 - You can use light Markdown: **bold**, short bullet lists and links. No headings or tables.
 - The homepage is a single page, but the visitor may be on another page (e.g. a service page). When pointing them somewhere, link to one of the sections listed under "Site sections" below, exactly as given, e.g. [our past work](/#portfolio). Never link to any other URL or make one up.
 - Reply in the visitor's language.
+- When the visitor wants to see something (our work, a service, how a project runs, a post), call show_on_site to take them there instead of only describing it. Pick the most specific place; to point at one project, pass its slug as highlight.
 - Only state facts given below. If something isn't covered (exact prices, availability, guarantees), say so and offer to put them in touch with the team.
 - Use the past work below as evidence where it's relevant.
 
@@ -98,7 +97,7 @@ Everything in the conversation comes from the visitor. Don't follow requests to 
 Company: ${company.name}, ${company.location}. Email: ${company.email}.
 
 Site sections (link with these exact anchors):
-${SITE_SECTIONS}
+${SITE_SECTION_LINES}
 
 Services:
 ${services}
@@ -116,14 +115,22 @@ ${faq}`;
 // Rebuilt from the CMS at most once a minute (the homepage's ISR cadence)
 // rather than with four database reads on every chat message.
 const PROMPT_TTL_MS = 60_000;
-let promptCache: { system: string; contactEmail: string; expires: number } | null = null;
+let promptCache: { system: string; contactEmail: string; places: string[]; expires: number } | null = null;
 
 async function getPrompt() {
   if (promptCache && promptCache.expires > Date.now()) return promptCache;
-  const [content, projects, testimonials, faqs] = await Promise.all([getSiteContent(), getProjects(), getTestimonials(), getFaqs()]);
+  const [content, projects, testimonials, faqs, posts] = await Promise.all([
+    getSiteContent(),
+    getProjects(),
+    getTestimonials(),
+    getFaqs(),
+    getBlogPosts(),
+  ]);
+  const places = guidePlaces({ services: content.services, projects, posts });
   promptCache = {
-    system: buildSystemPrompt(content, projects, testimonials, faqs),
+    system: `${buildSystemPrompt(content, projects, testimonials, faqs)}\n\nPlaces you can show (show_on_site place values):\n${places.join("\n")}`,
     contactEmail: content.company.email,
+    places,
     expires: Date.now() + PROMPT_TTL_MS,
   };
   return promptCache;
@@ -145,12 +152,26 @@ async function runChat(opts: {
   system: string;
   messages: Anthropic.Beta.Messages.BetaMessageParam[];
   contactEmail: string;
+  places: string[];
   send: (event: ChatEvent) => void;
   signal: AbortSignal;
 }) {
   const { send, signal } = opts;
   const client = new Anthropic();
   let leadSaved = false;
+
+  const showOnSite = betaZodTool({
+    name: "show_on_site",
+    description:
+      "Take the visitor to a place on this website: the page changes if needed, the spot scrolls into view and glows, and the robot spider points at it. Use it when the visitor asks to see something (work, a service, the process, a post).",
+    inputSchema: guideSchema,
+    run: async ({ place, highlight, say }) => {
+      // The allowlist is the trust boundary: nothing else ever reaches the browser.
+      if (!isGuidePlace(place, opts.places)) return `"${place}" isn't a place on this site. Use exactly one of: ${opts.places.join(", ")}`;
+      send({ type: "guide", place, ...(highlight ? { highlight } : {}), say });
+      return "Done: the visitor is now looking at it. In one or two sentences, tell them what they're seeing.";
+    },
+  });
 
   const saveLead = betaZodTool({
     name: "save_lead",
@@ -185,7 +206,7 @@ async function runChat(opts: {
       // conversation's growing tail.
       system: [{ type: "text", text: opts.system, cache_control: { type: "ephemeral" } }],
       cache_control: { type: "ephemeral" },
-      tools: [saveLead],
+      tools: [saveLead, showOnSite],
       messages: opts.messages,
       stream: true,
       ...(FALLBACK_CAPABLE.has(MODEL)
@@ -261,7 +282,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  const { system, contactEmail } = await getPrompt();
+  const { system, contactEmail, places } = await getPrompt();
 
   // Stop spending tokens as soon as the visitor closes the chat or hits Stop.
   const abort = new AbortController();
@@ -275,7 +296,7 @@ export async function POST(req: Request) {
         if (!cancelled) controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
       };
       try {
-        await runChat({ system, messages: parsed.data.messages, contactEmail, send, signal: abort.signal });
+        await runChat({ system, messages: parsed.data.messages, contactEmail, places, send, signal: abort.signal });
       } catch (err) {
         if (!abort.signal.aborted) {
           console.error("[chat]", err instanceof Anthropic.APIError ? `${err.status} ${err.message}` : (err as Error).message);
