@@ -10,6 +10,20 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
     ],
   },
+  // English keeps its clean URLs: they are served by app/[lang] as /en/..., and Sinhala is /si/....
+  // Returned as a plain list, these run after real files and /api, so those are never rewritten.
+  async rewrites() {
+    return [
+      { source: "/", destination: "/en" },
+      { source: "/:path((?!si(?:/|$)|en(?:/|$)).*)", destination: "/en/:path" },
+    ];
+  },
+  async redirects() {
+    return [
+      { source: "/en", destination: "/", permanent: true },
+      { source: "/en/:path*", destination: "/:path*", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

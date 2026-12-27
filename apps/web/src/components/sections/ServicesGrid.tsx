@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { LocalLink as Link } from "@/components/ui/LocalLink";
 import { motion } from "framer-motion";
 import { ServiceIcon } from "@/components/ui/icons";
 import { RevealGroup, revealItem } from "@/components/ui/Reveal";
-import { slugify } from "@nesturelabs/content";
+import { serviceSlug } from "@nesturelabs/content";
 import type { SiteContent } from "@nesturelabs/content";
 
 export function ServicesGrid({ services }: { services: SiteContent["services"] }) {
@@ -36,7 +36,7 @@ export function ServicesGrid({ services }: { services: SiteContent["services"] }
               </span>
             ))}
           </div>
-          <Link href={`/services/${slugify(s.title)}`} className="mt-auto text-[12.5px] text-accent hover:text-accent-bright">
+          <Link href={`/services/${serviceSlug(s)}`} className="mt-auto text-[12.5px] text-accent hover:text-accent-bright">
             Learn more →
           </Link>
         </motion.article>

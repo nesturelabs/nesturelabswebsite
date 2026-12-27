@@ -1,22 +1,25 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LocalLink as Link } from "@/components/ui/LocalLink";
 import { redirect } from "next/navigation";
-import { getSiteContent } from "@/lib/data";
+import { getContent, isTranslated } from "@/lib/data";
+import { alternatesFor, langFrom, localPath, type LangProps } from "@/lib/i18n";
 import { Reveal } from "@/components/ui/Reveal";
 import { embedUrl } from "@/lib/booking";
 
 export const revalidate = 60;
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { booking } = await getSiteContent();
-  return { title: booking.title, description: booking.intro, alternates: { canonical: "/book" } };
+export async function generateMetadata({ params }: LangProps): Promise<Metadata> {
+  const lang = await langFrom(params);
+  const { booking } = await getContent(lang);
+  return { title: booking.title, description: booking.intro, alternates: alternatesFor(lang, "/book", await isTranslated()) };
 }
 
-export default async function BookPage() {
-  const { booking } = await getSiteContent();
+export default async function BookPage({ params }: LangProps) {
+  const lang = await langFrom(params);
+  const { booking } = await getContent(lang);
   const src = embedUrl(booking.url);
   // Booking is switched off until a link is set in the admin; the contact form covers the same need.
-  if (!src) redirect("/contact");
+  if (!src) redirect(localPath(lang, "/contact"));
 
   return (
     <main className="mx-auto max-w-[1000px] px-5 pb-24 pt-32 sm:px-10 sm:pt-40">

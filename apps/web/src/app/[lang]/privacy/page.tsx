@@ -1,14 +1,16 @@
-import Link from "next/link";
-import { getSiteContent } from "@/lib/data";
+import { LocalLink as Link } from "@/components/ui/LocalLink";
+import { getContent } from "@/lib/data";
+import { langFrom, type LangProps } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
 import { LegalPage, LegalSection, LegalList } from "@/components/sections/Legal";
 
 export const revalidate = 60;
 
-export const generateMetadata = () => pageMetadata("privacy");
+export const generateMetadata = pageMetadata("privacy");
 
-export default async function PrivacyPage() {
-  const { company } = await getSiteContent();
+export default async function PrivacyPage({ params }: LangProps) {
+  const lang = await langFrom(params);
+  const { company } = await getContent(lang);
 
   return (
     <LegalPage title="Privacy Policy" updated="25 DECEMBER 2026" review>

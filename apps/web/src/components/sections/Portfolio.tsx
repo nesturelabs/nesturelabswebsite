@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { LocalLink as Link } from "@/components/ui/LocalLink";
 import { CoverImage } from "@/components/ui/CoverImage";
 import { motion, AnimatePresence } from "framer-motion";
 import type { ProjectRecord, SectionIntro } from "@nesturelabs/content";

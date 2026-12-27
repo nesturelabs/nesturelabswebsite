@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { defaultSiteContent, defaultProjects, defaultBlogPosts, siteContentSchema, type SiteContent, type ProjectRecord, type TestimonialRecord, type FaqRecord, type BlogPostRecord } from "@nesturelabs/content";
+import { defaultSiteContent, defaultProjects, defaultBlogPosts, siteContentSchema, hasSinhala, localize, type Lang, type SiteContent, type ProjectRecord, type TestimonialRecord, type FaqRecord, type BlogPostRecord } from "@nesturelabs/content";
 import {
   getPublishedBlogPost,
   getPublishedSiteContent,
@@ -70,6 +70,12 @@ export const getSiteContent = cache(async (): Promise<SiteContent> => {
     return parsed.success ? parsed.data : defaultSiteContent;
   }, defaultSiteContent);
 });
+
+/** Site Content as this language sees it: Sinhala where a current translation exists, English elsewhere. */
+export const getContent = cache(async (lang: Lang): Promise<SiteContent> => localize(await getSiteContent(), lang));
+
+/** False until the first Sinhala translation is saved; until then /si is kept out of search engines. */
+export const isTranslated = async (): Promise<boolean> => hasSinhala(await getSiteContent());
 
 export const getProjects = cache(async (): Promise<ProjectRecord[]> => {
   return safe<ProjectRecord[]>(listPublishedProjects, defaultProjects);

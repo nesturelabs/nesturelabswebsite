@@ -7,6 +7,10 @@ export type { Lang };
 
 export const asLang = (value: string): Lang => (value === "si" ? "si" : "en");
 
+/** What every page under app/[lang] receives. */
+export type LangProps = { params: Promise<{ lang: string }> };
+export const langFrom = async (params: LangProps["params"]): Promise<Lang> => asLang((await params).lang);
+
 export const langOf = (pathname: string): Lang => (/^\/si(?=\/|$)/.test(pathname) ? "si" : "en");
 
 /** The path without its language segment: "/si/about" and "/en/about" are both "/about". */

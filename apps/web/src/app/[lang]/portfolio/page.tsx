@@ -1,4 +1,5 @@
-import { getSiteContent, getProjects, getTestimonials } from "@/lib/data";
+import { getContent, getProjects, getTestimonials } from "@/lib/data";
+import { langFrom, type LangProps } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
 import { Portfolio } from "@/components/sections/Portfolio";
 import { Results } from "@/components/sections/Results";
@@ -6,11 +7,12 @@ import { Testimonials } from "@/components/sections/Testimonials";
 
 export const revalidate = 60;
 
-export const generateMetadata = () => pageMetadata("portfolio");
+export const generateMetadata = pageMetadata("portfolio");
 
-export default async function PortfolioPage() {
+export default async function PortfolioPage({ params }: LangProps) {
+  const lang = await langFrom(params);
   const [content, projects, testimonials] = await Promise.all([
-    getSiteContent(),
+    getContent(lang),
     getProjects(),
     getTestimonials(),
   ]);

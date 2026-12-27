@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { defaultSiteContent } from "./default-content";
 import { siteContentSchema } from "./types";
-import { hasSinhala, localize, mergeTranslations, translatableStrings, translationRows } from "./translations";
+import { hasSinhala, localize, mergeTranslations, serviceSlug, translatableStrings, translationRows } from "./translations";
 
 const base = structuredClone(defaultSiteContent);
 const paths = translatableStrings(base).map((s) => s.path);
@@ -35,7 +35,8 @@ assert.equal(si.hero.headline, "අපි හදනවා", "a fresh translation
 assert.equal(si.hero.subcopy, content.hero.subcopy, "an outdated one shows English");
 assert.equal(si.company.email, content.company.email, "a non-translatable path is never overwritten");
 assert.equal(si.services[0].title, "වෙබ් සංවර්ධනය");
-assert.equal(si.services[0].slug, "web-development", "service URLs stay English");
+assert.equal(serviceSlug(si.services[0]), "web-development", "service URLs stay English");
+assert.equal(serviceSlug(base.services[0]), "web-development");
 assert.equal(content.hero.headline, base.hero.headline, "the input is not changed");
 assert.equal(localize(content, "en"), content, "English is the content itself");
 assert.equal(hasSinhala(content), true);

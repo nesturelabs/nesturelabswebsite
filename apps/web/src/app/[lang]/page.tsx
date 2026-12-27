@@ -1,4 +1,6 @@
-import { getSiteContent, getProjects, getTestimonials, getFaqs, getBlogPosts } from "@/lib/data";
+import { getContent, isTranslated, getProjects, getTestimonials, getFaqs, getBlogPosts } from "@/lib/data";
+import { alternatesFor, langFrom, type LangProps } from "@/lib/i18n";
+import type { Metadata } from "next";
 import { Hero } from "@/components/sections/Hero";
 import { HowWeThink } from "@/components/sections/HowWeThink";
 import { ProblemsWeSolve } from "@/components/sections/ProblemsWeSolve";
@@ -18,9 +20,14 @@ import { Cta } from "@/components/sections/Cta";
 // instead of freezing whatever the database held at build time.
 export const revalidate = 60;
 
-export default async function Home() {
+export async function generateMetadata({ params }: LangProps): Promise<Metadata> {
+  return { alternates: alternatesFor(await langFrom(params), "/", await isTranslated()) };
+}
+
+export default async function Home({ params }: LangProps) {
+  const lang = await langFrom(params);
   const [content, projects, testimonials, faqs, posts] = await Promise.all([
-    getSiteContent(),
+    getContent(lang),
     getProjects(),
     getTestimonials(),
     getFaqs(),

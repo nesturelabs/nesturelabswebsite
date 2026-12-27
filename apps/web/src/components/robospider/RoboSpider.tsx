@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
+import { langOf, stripLang } from "@/lib/i18n";
 import {
   useCallback,
   useEffect,
@@ -69,7 +70,8 @@ export function RoboSpider({
   greeting: string;
   hints: PageHints;
 }) {
-  const pathname = usePathname();
+  // Without the language segment, so /si behaves like the English site.
+  const pathname = stripLang(usePathname());
   const onHome = pathname === "/";
 
   const [mode, setModeState] = useState<Mode>(onHome ? "nest" : "roam");
@@ -402,6 +404,7 @@ export function RoboSpider({
               typeof detail.highlight === "string"
                 ? detail.highlight
                 : undefined,
+              langOf(window.location.pathname),
             )
           : null;
       if (!target) return;

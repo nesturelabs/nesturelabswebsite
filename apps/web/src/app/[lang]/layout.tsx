@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { MotionConfig } from "framer-motion";
-import "./globals.css";
-import { poppins, inter, jetbrainsMono } from "@/lib/fonts";
+import "../globals.css";
+import { poppins, inter, jetbrainsMono, sinhala } from "@/lib/fonts";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FloatingActions } from "@/components/layout/FloatingActions";
@@ -9,13 +9,20 @@ import { RoboSpiderMount } from "@/components/robospider/RoboSpiderMount";
 import { MascotOverlay } from "@/components/mascot/svg/MascotOverlay";
 import { BackgroundDepth } from "@/components/layout/BackgroundDepth";
 import { VisitTracker } from "@/components/layout/VisitTracker";
-import { getSiteContent } from "@/lib/data";
+import { getContent, isTranslated } from "@/lib/data";
+import { langFrom, type LangProps } from "@/lib/i18n";
 
 import { SITE_URL } from "@/lib/structuredData";
 import { JsonLd } from "@/components/ui/JsonLd";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const content = await getSiteContent();
+// Both languages of the static pages are built ahead. next.config.ts only ever produces these two.
+export const generateStaticParams = () => [{ lang: "en" }, { lang: "si" }];
+
+export async function generateMetadata({ params }: LangProps): Promise<Metadata> {
+  const lang = await langFrom(params);
+  const content = await getContent(lang);
+  // Until there is a translation, /si is an English copy that search engines shouldn't index.
+  const hidden = lang === "si" && !(await isTranslated());
   const title = `${content.company.name} — ${content.hero.headline} ${content.hero.typedWords[0]}`;
   const description = content.seo.home.description;
 
@@ -37,7 +44,7 @@ export async function generateMetadata(): Promise<Metadata> {
     creator: content.company.name,
     openGraph: {
       type: "website",
-      locale: "en_US",
+      locale: lang === "si" ? "si_LK" : "en_US",
       url: SITE_URL,
       siteName: content.company.name,
       title,
@@ -54,9 +61,9 @@ export async function generateMetadata(): Promise<Metadata> {
       icon: "/favicon.ico",
     },
     robots: {
-      index: true,
+      index: !hidden,
       follow: true,
-      googleBot: { index: true, follow: true },
+      googleBot: { index: !hidden, follow: true },
     },
     alternates: {
       canonical: SITE_URL,
@@ -66,8 +73,10 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const content = await getSiteContent();
+export default async function RootLayout({ children, params }: LangProps & { children: React.ReactNode }) {
+  const lang = await langFrom(params);
+  const content = await getContent(lang);
+  const translated = await isTranslated();
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -84,7 +93,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   };
 
   return (
-    <html lang="en" className={`${poppins.variable} ${inter.variable} ${jetbrainsMono.variable}`}>
+    <html lang={translated ? lang : "en"} className={`${poppins.variable} ${inter.variable} ${jetbrainsMono.variable} ${sinhala.variable}`}>
       <body className="antialiased">
         <JsonLd data={jsonLd} />
         {/* Framer Motion has its own reduced-motion handling, separate from
@@ -97,7 +106,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <MotionConfig reducedMotion="user">
           <BackgroundDepth />
           <VisitTracker />
-          <SiteHeader nav={content.nav} />
+          <SiteHeader nav={content.nav} sinhala={translated} />
           {children}
           <SiteFooter content={content} />
           <FloatingActions whatsapp={content.company.whatsapp} />

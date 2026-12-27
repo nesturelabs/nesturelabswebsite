@@ -1,21 +1,24 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getSiteContent } from "@/lib/data";
+import { getContent, isTranslated } from "@/lib/data";
+import { alternatesFor, langFrom, localPath, type LangProps } from "@/lib/i18n";
 import { estimatorReady } from "@/lib/estimate";
 import { Reveal } from "@/components/ui/Reveal";
 import { Estimator } from "@/components/sections/Estimator";
 
 export const revalidate = 60;
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { estimator } = await getSiteContent();
-  return { title: estimator.title, description: estimator.intro, alternates: { canonical: "/estimate" } };
+export async function generateMetadata({ params }: LangProps): Promise<Metadata> {
+  const lang = await langFrom(params);
+  const { estimator } = await getContent(lang);
+  return { title: estimator.title, description: estimator.intro, alternates: alternatesFor(lang, "/estimate", await isTranslated()) };
 }
 
-export default async function EstimatePage() {
-  const { estimator } = await getSiteContent();
+export default async function EstimatePage({ params }: LangProps) {
+  const lang = await langFrom(params);
+  const { estimator } = await getContent(lang);
   // Hidden until the admin has priced at least one project type; the contact form covers the same need.
-  if (!estimatorReady(estimator)) redirect("/contact");
+  if (!estimatorReady(estimator)) redirect(localPath(lang, "/contact"));
 
   return (
     <main className="mx-auto max-w-[1100px] px-5 pb-24 pt-32 sm:px-10 sm:pt-40">

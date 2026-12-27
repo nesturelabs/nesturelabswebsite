@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LocalLink as Link } from "@/components/ui/LocalLink";
 import { notFound } from "next/navigation";
 import Markdown from "react-markdown";
 import { slugify } from "@nesturelabs/content";
-import { getProjects, getSiteContent } from "@/lib/data";
+import { getContent, getProjects } from "@/lib/data";
+import { asLang } from "@/lib/i18n";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { softwareLd, SITE_URL } from "@/lib/structuredData";
 import { notFoundMetadata } from "@/lib/seo";
@@ -23,9 +24,10 @@ async function findProject(slug: string) {
   return (await getProjects()).find((p) => slugify(p.title) === slug) ?? null;
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const project = await findProject((await params).slug);
-  if (!project) return notFoundMetadata();
+export async function generateMetadata({ params }: { params: Promise<{ lang: string; slug: string }> }): Promise<Metadata> {
+  const { lang, slug } = await params;
+  const project = await findProject(slug);
+  if (!project) return notFoundMetadata(asLang(lang));
   return {
     title: project.title,
     description: project.summary,
@@ -38,8 +40,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function CaseStudyPage({ params }: { params: Promise<{ slug: string }> }) {
-  const [project, { booking, company }] = await Promise.all([findProject((await params).slug), getSiteContent()]);
+export default async function CaseStudyPage({ params }: { params: Promise<{ lang: string; slug: string }> }) {
+  const { lang, slug } = await params;
+  const [project, { booking, company }] = await Promise.all([findProject(slug), getContent(asLang(lang))]);
   if (!project) notFound();
   const preview = await canPreview(project.liveUrl);
 

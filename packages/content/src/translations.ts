@@ -53,6 +53,9 @@ export function localize(content: SiteContent, lang: Lang): SiteContent {
   return copy;
 }
 
+/** A service's URL slug: always from the English title. */
+export const serviceSlug = (s: { title: string; slug?: string }): string => s.slug ?? slugify(s.title);
+
 export function hasSinhala(content: SiteContent): boolean {
   return Object.keys(content.translations.si).length > 0;
 }

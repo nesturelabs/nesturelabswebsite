@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { slugify } from "@nesturelabs/content";
+import { hasSinhala, slugify } from "@nesturelabs/content";
+import { localPath } from "@/lib/i18n";
 import { getBlogPosts, getProjects, getSiteContent } from "@/lib/data";
 import { estimatorReady } from "@/lib/estimate";
 
@@ -16,19 +17,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // /apps redirects away until a project is marked as our own product.
     ...(projects.some((p) => p.kind === "product") ? ["/apps"] : []),
   ];
+  const translated = hasSinhala(content);
+  // A page built from Site Content: once there is Sinhala, listed in both languages, each pointing at the other.
+  const sitePage = (path: string, priority: number): MetadataRoute.Sitemap => {
+    const en = path === "/" ? SITE_URL : `${SITE_URL}${path}`;
+    const entry = { url: en, lastModified, changeFrequency: "weekly" as const, priority };
+    // The legal pages are English only.
+    if (!translated || path === "/privacy" || path === "/terms") return [entry];
+    const languages = { en, si: `${SITE_URL}${localPath("si", path)}` };
+    return [
+      { ...entry, alternates: { languages } },
+      { ...entry, url: languages.si, alternates: { languages } },
+    ];
+  };
   return [
-    {
-      url: SITE_URL,
-      lastModified,
-      changeFrequency: "weekly",
-      priority: 1,
-    },
-    ...pages.map((path) => ({
-      url: `${SITE_URL}${path}`,
-      lastModified,
-      changeFrequency: "weekly" as const,
-      priority: 0.8,
-    })),
+    ...sitePage("/", 1),
+    ...pages.flatMap((path) => sitePage(path, 0.8)),
     ...posts.map((post) => ({
       url: `${SITE_URL}/blog/${post.slug}`,
       lastModified: new Date(`${post.publishedOn}T00:00:00Z`),

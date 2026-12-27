@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { LocalLink as Link } from "@/components/ui/LocalLink";
 import type { FormEvent } from "react";
 
 type Status = "idle" | "submitting" | "success" | "error";

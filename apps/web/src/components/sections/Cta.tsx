@@ -3,7 +3,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import type { SectionHeading } from "@/components/sections/heading";
 import { ContactForm } from "@/components/sections/ContactForm";
 import { embedUrl } from "@/lib/booking";
-import Link from "next/link";
+import { LocalLink as Link } from "@/components/ui/LocalLink";
 import { estimatorReady } from "@/lib/estimate";
 
 export function Cta({

@@ -1,10 +1,11 @@
 import { notFoundMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LocalLink as Link } from "@/components/ui/LocalLink";
 import { notFound } from "next/navigation";
 import type { Service } from "@nesturelabs/content";
-import { getSiteContent, getProjects } from "@/lib/data";
-import { slugify } from "@nesturelabs/content";
+import { getContent, isTranslated, getProjects } from "@/lib/data";
+import { alternatesFor, asLang, type Lang } from "@/lib/i18n";
+import { serviceSlug } from "@nesturelabs/content";
 import { Reveal } from "@/components/ui/Reveal";
 import { ServiceIcon } from "@/components/ui/icons";
 import { CategoryArt } from "@/components/ui/CategoryArt";
@@ -15,32 +16,34 @@ import { CategoryArt } from "@/components/ui/CategoryArt";
 export const revalidate = 60;
 export const dynamicParams = true;
 
-async function findService(slug: string): Promise<{ service: Service; all: Service[] } | null> {
-  const { services } = await getSiteContent();
-  const service = services.find((s) => slugify(s.title) === slug);
+async function findService(slug: string, lang: Lang): Promise<{ service: Service; all: Service[] } | null> {
+  const { services } = await getContent(lang);
+  const service = services.find((s) => serviceSlug(s) === slug);
   return service ? { service, all: services } : null;
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const { slug } = await params;
-  const found = await findService(slug);
-  if (!found) return notFoundMetadata();
+export async function generateMetadata({ params }: { params: Promise<{ lang: string; slug: string }> }): Promise<Metadata> {
+  const { slug, lang: segment } = await params;
+  const lang = asLang(segment);
+  const found = await findService(slug, lang);
+  if (!found) return notFoundMetadata(lang);
   const { service } = found;
   return {
     title: service.title,
     description: service.description,
-    alternates: { canonical: `/services/${slug}` },
+    alternates: alternatesFor(lang, `/services/${slug}`, await isTranslated()),
     openGraph: { title: service.title, description: service.description },
   };
 }
 
-export default async function ServicePage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const found = await findService(slug);
+export default async function ServicePage({ params }: { params: Promise<{ lang: string; slug: string }> }) {
+  const { slug, lang: segment } = await params;
+  const lang = asLang(segment);
+  const found = await findService(slug, lang);
   if (!found) notFound();
   const { service, all } = found;
 
-  const [content, projects] = await Promise.all([getSiteContent(), getProjects()]);
+  const [content, projects] = await Promise.all([getContent(lang), getProjects()]);
   const related = projects.filter((p) => p.category === service.icon).slice(0, 3);
   const otherServices = all.filter((s) => s.title !== service.title);
 
@@ -136,7 +139,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
             {otherServices.map((s) => (
               <Link
                 key={s.title}
-                href={`/services/${slugify(s.title)}`}
+                href={`/services/${serviceSlug(s)}`}
                 className="rounded-full border border-border px-4 py-2 text-[13px] text-muted transition-colors hover:border-accent hover:text-foreground"
               >
                 {s.title}

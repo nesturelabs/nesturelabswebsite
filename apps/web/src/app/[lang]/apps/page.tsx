@@ -1,6 +1,7 @@
-import Link from "next/link";
+import { LocalLink as Link } from "@/components/ui/LocalLink";
 import { redirect } from "next/navigation";
-import { getSiteContent } from "@/lib/data";
+import { getContent } from "@/lib/data";
+import { langFrom, localPath, type LangProps } from "@/lib/i18n";
 import { getApps } from "@/lib/apps";
 import { pageMetadata } from "@/lib/seo";
 import { Reveal } from "@/components/ui/Reveal";
@@ -10,15 +11,16 @@ import { WaitlistSignup } from "@/components/ui/WaitlistSignup";
 
 export const revalidate = 60;
 
-export const generateMetadata = () => pageMetadata("apps");
+export const generateMetadata = pageMetadata("apps");
 
 const storeButton =
   "inline-flex min-h-[44px] items-center rounded-full border border-border px-5 text-sm text-foreground transition-colors hover:border-accent";
 
-export default async function AppsPage() {
-  const [content, apps] = await Promise.all([getSiteContent(), getApps()]);
+export default async function AppsPage({ params }: LangProps) {
+  const lang = await langFrom(params);
+  const [content, apps] = await Promise.all([getContent(lang), getApps()]);
   // No products listed yet: nothing to show here.
-  if (apps.length === 0) redirect("/portfolio");
+  if (apps.length === 0) redirect(localPath(lang, "/portfolio"));
   const intro = content.sections.apps;
   const text = content.appsPage;
 

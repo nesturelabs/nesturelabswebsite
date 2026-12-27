@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocalLink as Link } from "@/components/ui/LocalLink";
 import type { SiteContent } from "@nesturelabs/content";
 import { LogoMark } from "@/components/ui/LogoMark";
 import { NewsletterSignup } from "@/components/ui/NewsletterSignup";

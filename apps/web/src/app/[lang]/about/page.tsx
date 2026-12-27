@@ -1,4 +1,5 @@
-import { getSiteContent } from "@/lib/data";
+import { getContent } from "@/lib/data";
+import { langFrom, type LangProps } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
 import { WhyUs } from "@/components/sections/WhyUs";
 import { Process } from "@/components/sections/Process";
@@ -7,10 +8,11 @@ import { Results } from "@/components/sections/Results";
 
 export const revalidate = 60;
 
-export const generateMetadata = () => pageMetadata("about");
+export const generateMetadata = pageMetadata("about");
 
-export default async function AboutPage() {
-  const content = await getSiteContent();
+export default async function AboutPage({ params }: LangProps) {
+  const lang = await langFrom(params);
+  const content = await getContent(lang);
 
   return (
     <main className="pt-12 sm:pt-20">

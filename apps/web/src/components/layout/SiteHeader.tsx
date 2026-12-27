@@ -1,11 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { LocalLink as Link } from "@/components/ui/LocalLink";
+import { usePathname } from "next/navigation";
 import type { SiteContent } from "@nesturelabs/content";
+import { langOf, localPath, stripLang } from "@/lib/i18n";
 import { LogoMark } from "@/components/ui/LogoMark";
 
-export function SiteHeader({ nav }: { nav: SiteContent["nav"] }) {
+/** `sinhala`: there is something to switch to. */
+export function SiteHeader({ nav, sinhala }: { nav: SiteContent["nav"]; sinhala: boolean }) {
+  const pathname = usePathname();
+  const lang = langOf(pathname);
+  const other = lang === "si" ? "en" : "si";
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -52,6 +58,18 @@ export function SiteHeader({ nav }: { nav: SiteContent["nav"] }) {
               </Link>
             ))}
           </div>
+          {/* A full page load on purpose: the whole layout changes language with it. */}
+          {(sinhala || lang === "si") && (
+            <a
+              href={localPath(other, stripLang(pathname))}
+              hrefLang={other}
+              lang={other}
+              aria-label={other === "si" ? "සිංහලෙන් බලන්න" : "View in English"}
+              className="flex h-11 min-w-11 items-center justify-center rounded-full border border-border px-3 text-[12.5px] text-foreground/80 transition-colors hover:border-accent hover:text-foreground lg:h-9 lg:min-w-9"
+            >
+              {other === "si" ? "සිං" : "EN"}
+            </a>
+          )}
           <button
             type="button"
             aria-label={open ? "Close menu" : "Open menu"}
