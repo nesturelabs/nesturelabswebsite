@@ -15,3 +15,8 @@ assert.equal(guideTarget("/portfolio", 'a"]'), null, "selector-breaking slug");
 assert.equal(guideTarget("/#a b"), null, "odd hash");
 
 console.log("guide checks passed");
+
+// On the Sinhala site the robot stays in Sinhala.
+assert.deepEqual(guideTarget("/portfolio", "docscan", "si"), { path: "/si/portfolio", hash: null, selector: 'a[href="/si/portfolio/docscan"]' });
+assert.deepEqual(guideTarget("/#process", undefined, "si"), { path: "/si", hash: "process", selector: "#process" });
+console.log("guide language checks passed");
