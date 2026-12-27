@@ -34,13 +34,13 @@ export function SiteHeader({ nav, sinhala }: { nav: SiteContent["nav"]; sinhala:
     <>
       <header className="fixed inset-x-0 top-[18px] z-50 flex justify-center px-4">
         <nav
-          className={`flex items-center gap-6 rounded-full border border-border/70 backdrop-blur-xl transition-all duration-300 lg:w-full lg:max-w-[880px] lg:justify-between ${
+          className={`flex items-center gap-6 rounded-full border border-border/70 backdrop-blur-xl transition-all duration-300 lg:min-w-[880px] lg:justify-between lg:gap-4 xl:gap-6 ${
             scrolled ? "bg-[#0E0E0F]/[.88] px-3 py-2" : "bg-[#0E0E0F]/[.6] px-4 py-2.5"
           }`}
         >
           <Link href="/" className="flex items-center gap-2.5 text-foreground">
             <LogoMark size={30} />
-            <span className="flex flex-col gap-0.5">
+            <span lang="en" className="flex flex-col gap-0.5">
               <span className="font-heading text-[13.5px] font-bold leading-none tracking-[0.24em]">NESTURE</span>
               <span className="font-mono text-[10px] font-medium leading-none tracking-[0.42em] text-[#FF6B6B]">
                 LABS
@@ -52,7 +52,7 @@ export function SiteHeader({ nav, sinhala }: { nav: SiteContent["nav"]; sinhala:
               <Link
                 key={i}
                 href={l.href}
-                className="whitespace-nowrap rounded-full px-4 py-2 text-[13px] text-foreground/80 transition-colors hover:bg-[#232328]/70 hover:text-foreground"
+                className="whitespace-nowrap rounded-full px-2.5 py-2 text-[13px] xl:px-4 text-foreground/80 transition-colors hover:bg-[#232328]/70 hover:text-foreground"
               >
                 {l.label}
               </Link>

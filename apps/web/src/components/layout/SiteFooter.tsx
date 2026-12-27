@@ -31,7 +31,7 @@ export function SiteFooter({ content }: { content: SiteContent }) {
               <LogoMark size={34} />
             </span>
             <span className="h-7 w-px flex-none bg-border" />
-            <span className="flex flex-col gap-0.5">
+            <span lang="en" className="flex flex-col gap-0.5">
               <span className="font-heading text-sm font-bold tracking-[0.24em]">NESTURE</span>
               <span className="font-mono text-[10.5px] font-medium tracking-[0.42em] text-[#FF6B6B]">LABS</span>
             </span>

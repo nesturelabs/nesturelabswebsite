@@ -258,3 +258,8 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Letter-spacing pulls Sinhala letters away from their vowel signs. English parts marked lang="en" keep theirs. */
+:lang(si) {
+  letter-spacing: normal !important;
+}
