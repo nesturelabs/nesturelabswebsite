@@ -36,7 +36,10 @@ export default async function PrivacyPage() {
               <span className="text-foreground">AI chat assistant.</span> The messages you type into the chat widget.
               If you choose to share contact details in the conversation, the assistant saves them as an enquiry —
               typically your name, email address and, if you mention them, your company and the service you are
-              interested in.
+              interested in. To learn what visitors want to know, we also keep the latest question you send in each
+              exchange, with any email address or phone number removed, plus whether the assistant showed you a page
+              or saved an enquiry. It is not linked to you in any way (no name, IP address or identifier) and is
+              deleted after 13 months. The assistant&apos;s replies are not stored.
             </>,
             <>
               <span className="text-foreground">Newsletter.</span> If you sign up, your email address, when you signed

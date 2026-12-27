@@ -361,6 +361,21 @@ export interface PageViewInput {
   campaignTag: string | null;
 }
 
+/** One chat request: the visitor's latest question, already scrubbed of contact details. Nothing else about them. */
+export interface ChatQuestionInput {
+  question: string;
+  /** The place show_on_site sent during that request, else null. */
+  showedPlace: string | null;
+  capturedLead: boolean;
+}
+
+export interface ChatQuestionStats {
+  total: number;
+  withPlace: number;
+  captured: number;
+  recent: { question: string; showedPlace: string | null; capturedLead: boolean; createdAt: string }[];
+}
+
 export interface CountRow {
   label: string;
   count: number;

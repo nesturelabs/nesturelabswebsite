@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Card } from "@nesturelabs/ui";
-import type { CountRow, PageViewStats } from "@nesturelabs/db";
+import type { ChatQuestionStats, CountRow, PageViewStats } from "@nesturelabs/db";
 
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
 
@@ -26,7 +26,8 @@ function countryName(code: string): string {
 
 export const RANGES = [7, 30, 90];
 
-export function AnalyticsView({ stats, days }: { stats: PageViewStats; days: number }) {
+/** `chat` is null until the chat-questions migration has run. */
+export function AnalyticsView({ stats, days, chat }: { stats: PageViewStats; days: number; chat: ChatQuestionStats | null }) {
   const daily = everyDay(stats.daily, days);
   const peak = Math.max(1, ...daily.map((d) => d.visits));
 
@@ -102,7 +103,50 @@ export function AnalyticsView({ stats, days }: { stats: PageViewStats; days: num
           </div>
         </>
       )}
+
+      <div className="mt-4">
+        <ChatQuestions chat={chat} />
+      </div>
     </div>
+  );
+}
+
+/** What visitors asked the chatbot: the scrubbed question and two flags, nothing about who asked. */
+function ChatQuestions({ chat }: { chat: ChatQuestionStats | null }) {
+  return (
+    <Card>
+      <div className="mb-3 font-mono text-[10px] tracking-[0.18em] text-muted">WHAT VISITORS ASK THE CHAT</div>
+      {chat === null ? (
+        <p className="text-sm text-muted">
+          Needs the chat-questions migration (supabase/migrations/20261229000000_chat_questions.sql). Until it&apos;s applied,
+          questions aren&apos;t recorded.
+        </p>
+      ) : chat.total === 0 ? (
+        <p className="text-sm text-muted">Nothing yet.</p>
+      ) : (
+        <>
+          <p className="mb-3 text-sm text-muted">
+            {chat.total.toLocaleString()} asked · {chat.withPlace.toLocaleString()} shown a place on the site ·{" "}
+            {chat.captured.toLocaleString()} became leads. Rows marked &quot;nothing to show&quot; are questions the site had no
+            page for. Contact details are removed before saving; questions older than 13 months are deleted.
+          </p>
+          <ul className="flex flex-col gap-1.5">
+            {chat.recent.map((q, i) => (
+              <li key={i} className="rounded-md px-2.5 py-1.5 text-sm odd:bg-[#141417]">
+                <span className="flex justify-between gap-3">
+                  <span className="min-w-0">{q.question}</span>
+                  <span className="flex flex-none items-center gap-2 text-xs text-muted">
+                    {q.capturedLead && <span className="text-accent">lead</span>}
+                    <span className={q.showedPlace ? "" : "text-red-400/80"}>{q.showedPlace ?? "nothing to show"}</span>
+                    <span>{new Date(q.createdAt).toLocaleDateString()}</span>
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Card>
   );
 }
 

@@ -2,13 +2,15 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import * as z from "zod/v4";
 import type { FaqRecord, ProjectRecord, SiteContent, TestimonialRecord } from "@nesturelabs/content";
-import { submitContactMessage } from "@nesturelabs/db";
+import { after } from "next/server";
+import { recordChatQuestion, submitContactMessage } from "@nesturelabs/db";
 import type { ChatEvent } from "@/lib/chat";
 import { getBlogPosts, getFaqs, getProjects, getSiteContent, getTestimonials } from "@/lib/data";
 import { guidePlaces, isGuidePlace, SITE_SECTIONS } from "@/lib/guidePlaces";
 import { estimatorReady } from "@/lib/estimate";
 import { emailLead } from "@/lib/leadEmail";
 import { clientIp, createRateLimiter, tooManyRequests } from "@/lib/rateLimit";
+import { scrubQuestion } from "@/lib/chatQuestions";
 
 export const runtime = "nodejs";
 
@@ -289,11 +291,32 @@ export async function POST(req: Request) {
   const abort = new AbortController();
   req.signal.addEventListener("abort", () => abort.abort());
 
+  // Analytics: the visitor's latest question only (never the thread or a reply), contact details scrubbed,
+  // plus whether the bot showed a place or captured a lead during this request. Logged once, after the reply.
+  const question = scrubQuestion(parsed.data.messages[parsed.data.messages.length - 1].content);
+  let showedPlace: string | null = null;
+  let capturedLead = false;
+  let replyDone!: () => void;
+  const finished = new Promise<void>((resolve) => (replyDone = resolve));
+  if (question) {
+    after(async () => {
+      await finished;
+      try {
+        await recordChatQuestion({ question, showedPlace, capturedLead });
+      } catch (err) {
+        // A side effect, not a step: the visitor already has their answer.
+        console.error("[chat] could not log the question:", (err as Error).message);
+      }
+    });
+  }
+
   const encoder = new TextEncoder();
   let cancelled = false;
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (event: ChatEvent) => {
+        if (event.type === "guide") showedPlace = event.place;
+        if (event.type === "lead_saved") capturedLead = true;
         if (!cancelled) controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
       };
       try {
@@ -304,6 +327,7 @@ export async function POST(req: Request) {
           send({ type: "error", message: userFacingError(err, contactEmail) });
         }
       } finally {
+        replyDone();
         if (!cancelled) controller.close();
       }
     },
