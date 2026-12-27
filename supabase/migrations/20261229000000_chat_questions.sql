@@ -54,7 +54,8 @@ grant execute on function public.chat_question_stats(timestamptz) to service_rol
 
 -- Same retention as page_views: questions older than 13 months are deleted
 -- nightly. Also stated in the privacy policy and on the Analytics screen.
-create extension if not exists pg_cron with schema pg_catalog;
+-- pg_cron is installed by *_page_views_retention.sql. Don't create it again here: Supabase's grant script
+-- re-runs even with "if not exists" and fails with 2BP01 "dependent privileges exist".
 select cron.schedule(
   'prune-chat-questions',
   '20 3 * * *',
