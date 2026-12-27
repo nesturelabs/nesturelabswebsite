@@ -4,12 +4,22 @@ import * as z from "zod/v4";
 import { BLOG_CATEGORIES, draftPrompt, fieldsFromDraft, type DraftRequest } from "@/lib/aiDraft";
 
 // Claude Opus 5.6 by default; ANTHROPIC_WRITER_MODEL picks another (e.g. claude-sonnet-5-6 to spend less).
-const MODEL = process.env.ANTHROPIC_WRITER_MODEL?.trim() || "claude-opus-5-6";
+export const MODEL = process.env.ANTHROPIC_WRITER_MODEL?.trim() || "claude-opus-5-6";
 // Models that accept server-side refusal fallbacks (beta).
 const FALLBACK_CAPABLE = new Set(["claude-opus-5-6", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-6", "claude-sonnet-5-5", "claude-fable-5-2", "claude-fable-5-1"]);
 
 const blogOutput = z.object({ title: z.string(), excerpt: z.string(), category: z.enum(BLOG_CATEGORIES), body: z.string() });
 const caseStudyOutput = z.object({ body: z.string() });
+
+export const fallbackOptions = FALLBACK_CAPABLE.has(MODEL) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {};
+
+/** What the editor is told when a request to Claude fails. */
+export function claudeError(err: unknown, otherwise: string): string {
+  if (err instanceof Anthropic.AuthenticationError) return "The Anthropic API key (ANTHROPIC_API_KEY) is invalid. Replace it in the server settings.";
+  if (err instanceof Anthropic.RateLimitError) return "Too many requests to Claude right now. Wait a minute and try again.";
+  console.error("[claude]", (err as Error).message);
+  return otherwise;
+}
 
 export type Company = { name: string; location: string; services: string[] };
 
@@ -40,7 +50,7 @@ export async function writeDraft(r: DraftRequest, company: Company): Promise<{ o
       system: system(r, company),
       messages: [{ role: "user", content: draftPrompt(r) }],
       output_config: { effort: "medium", format: betaZodOutputFormat(r.kind === "blog" ? blogOutput : caseStudyOutput) },
-      ...(FALLBACK_CAPABLE.has(MODEL) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
+      ...fallbackOptions,
     });
     if (response.stop_reason === "refusal") return { ok: false, error: "Claude declined to write this one. Try rephrasing the topic." };
     const out = response.parsed_output;
@@ -50,9 +60,6 @@ export async function writeDraft(r: DraftRequest, company: Company): Promise<{ o
       fields: r.kind === "blog" ? fieldsFromDraft("blog", out as z.infer<typeof blogOutput>) : fieldsFromDraft("caseStudy", out),
     };
   } catch (err) {
-    if (err instanceof Anthropic.AuthenticationError) return { ok: false, error: "The Anthropic API key (ANTHROPIC_API_KEY) is invalid. Replace it in the server settings." };
-    if (err instanceof Anthropic.RateLimitError) return { ok: false, error: "Too many requests to Claude right now. Wait a minute and try again." };
-    console.error("[ai writer]", (err as Error).message);
-    return { ok: false, error: "The AI writer couldn't finish. Try again in a moment." };
+    return { ok: false, error: claudeError(err, "The AI writer couldn't finish. Try again in a moment.") };
   }
 }

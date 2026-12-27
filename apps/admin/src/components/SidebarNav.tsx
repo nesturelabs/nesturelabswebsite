@@ -13,6 +13,7 @@ const LINKS = [
   { href: "/messages", label: "Messages" },
   { href: "/newsletter", label: "Newsletter" },
   { href: "/settings", label: "Site Content" },
+  { href: "/sinhala", label: "Sinhala" },
   { href: "/backup", label: "Backup" },
   { href: "/account", label: "Account" },
 ];

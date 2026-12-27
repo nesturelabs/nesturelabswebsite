@@ -6,7 +6,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
-import { defaultSiteContent, parseScreenshots, siteContentSchema, slugify, storeLink, type SiteContent } from "@nesturelabs/content";
+import { defaultSiteContent, mergeTranslations, parseScreenshots, siteContentSchema, slugify, storeLink, type SiteContent } from "@nesturelabs/content";
 import * as db from "@nesturelabs/db/admin";
 import type { ProjectInput } from "@nesturelabs/db";
 import { auth } from "@/auth";
@@ -16,6 +16,8 @@ import { backupSchema, MAX_BACKUP_BYTES } from "@/lib/backup";
 import { parseLeadUpdate, type LeadUpdate } from "@/lib/pipeline";
 import { parseDraftRequest, type DraftKind } from "@/lib/aiDraft";
 import { writeDraft } from "@/lib/aiWriter";
+import { translate } from "@/lib/translator";
+import type { ToTranslate, Translated } from "@/lib/translate";
 
 async function requireAuth() {
   const session = await auth();
@@ -211,6 +213,12 @@ async function saveSiteContent(content: SiteContent, replacedBy: string | null) 
   await db.saveSiteSettings(content);
 }
 
+/** The Sinhala page owns the translations: a content save from elsewhere must not overwrite them with older ones. */
+async function withStoredTranslations(content: SiteContent): Promise<SiteContent> {
+  const stored = siteContentSchema.safeParse(await db.getSiteSettings());
+  return stored.success ? { ...content, translations: stored.data.translations } : content;
+}
+
 export async function updateSiteSettings(formData: FormData) {
   const session = await auth();
   if (!session?.user) throw new Error("Unauthorized");
@@ -224,7 +232,7 @@ export async function updateSiteSettings(formData: FormData) {
     const issue = parsed.error.issues[0];
     throw new Error(`Site content is invalid at "${issue.path.join(".")}": ${issue.message}`);
   }
-  await saveSiteContent(parsed.data, session.user.email ?? null);
+  await saveSiteContent(await withStoredTranslations(parsed.data), session.user.email ?? null);
   revalidatePath("/settings");
 }
 
@@ -347,7 +355,11 @@ export async function restoreBackup(_prev: RestoreState, formData: FormData): Pr
 
   const b = parsed.data;
   try {
-    if (b.siteContent) await saveSiteContent(b.siteContent, session.user.email ?? null);
+    // A backup made before there was any Sinhala has none: restoring it must not delete what has been translated since.
+    if (b.siteContent) {
+      const content = Object.keys(b.siteContent.translations.si).length ? b.siteContent : await withStoredTranslations(b.siteContent);
+      await saveSiteContent(content, session.user.email ?? null);
+    }
     await db.restoreRecords({ projects: b.projects, testimonials: b.testimonials, faqs: b.faqs, blogPosts: b.blogPosts });
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Restore failed part-way. Nothing was deleted; try again." };
@@ -466,4 +478,34 @@ export async function draftWithAi(kind: DraftKind, input: Record<string, string>
     services: content.services.map((s) => s.title),
   });
   return result.ok ? { fields: result.fields } : { error: result.error };
+}
+
+const toTranslate = z.object({ path: z.string().max(200), en: z.string().max(10_000) });
+
+export async function translateBatch(items: ToTranslate[]): Promise<{ ok: true; translations: Translated[] } | { ok: false; error: string }> {
+  await requireAuth();
+  const parsed = z.array(toTranslate).min(1).max(40).safeParse(items);
+  if (!parsed.success) return { ok: false, error: "Nothing to translate." };
+  const content = siteContentSchema.safeParse(await db.getSiteSettings().catch(() => null));
+  return translate(parsed.data, content.success ? content.data.company.name : defaultSiteContent.company.name);
+}
+
+export async function saveTranslations(edits: { path: string; en: string; si: string }[]): Promise<{ error?: string }> {
+  const session = await auth();
+  if (!session?.user) throw new Error("Unauthorized");
+  const parsed = z.array(toTranslate.extend({ si: z.string().max(20_000) })).max(3000).safeParse(edits);
+  if (!parsed.success) return { error: "One of the translations is too long to save." };
+  try {
+    const stored = await db.getSiteSettings();
+    const current = stored ? siteContentSchema.safeParse(stored) : null;
+    // Saving over content that doesn't parse would replace it with the defaults.
+    if (current && !current.success) return { error: "The saved site content has a problem. Open Site Content and save it first." };
+    const content = current?.data ?? defaultSiteContent;
+    await saveSiteContent({ ...content, translations: mergeTranslations(content, parsed.data) }, session.user.email ?? null);
+  } catch (err) {
+    console.error("[translations]", (err as Error).message);
+    return { error: "Could not save. Your text is still here; try again." };
+  }
+  revalidatePath("/sinhala");
+  return {};
 }
