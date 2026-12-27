@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { langOf, localPath, stripLang } from "@/lib/i18n";
 
 function sameSite(referrer: string): boolean {
   try {
@@ -16,7 +17,9 @@ function sameSite(referrer: string): boolean {
  * the referrer and the campaign tag (?from=) — only that one parameter, never the rest of the query string.
  */
 export function VisitTracker() {
-  const pathname = usePathname();
+  const raw = usePathname();
+  // The address as the visitor sees it: never the internal /en prefix.
+  const pathname = localPath(langOf(raw), stripLang(raw));
   const firstView = useRef(true);
 
   useEffect(() => {
