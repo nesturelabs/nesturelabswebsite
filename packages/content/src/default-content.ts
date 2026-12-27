@@ -32,6 +32,7 @@ export const defaultSiteContent: SiteContent = {
   leadEmails: DEFAULT_LEAD_EMAILS,
   chatSpider: DEFAULT_CHAT_SPIDER,
   estimator: DEFAULT_ESTIMATOR,
+  translations: { si: {} },
   pillars: [
     {
       title: "Web App Development",

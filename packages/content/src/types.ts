@@ -42,6 +42,8 @@ export const serviceSchema = z.object({
   description: z.string(),
   bullets: z.array(z.string()),
   icon: z.string(),
+  /** Set by localize() only: the English title's slug, so a translated service keeps its URL. */
+  slug: z.string().optional(),
 });
 
 export const howWeThinkSchema = z.object({
@@ -461,6 +463,10 @@ export const siteContentSchema = z.object({
   leadEmails: leadEmailsSchema,
   chatSpider: chatSpiderSchema,
   estimator: estimatorSchema,
+  // Not edited in the Site Content editor: the admin's Sinhala page owns it (see translations.ts).
+  translations: z
+    .object({ si: z.record(z.object({ en: z.string(), si: z.string() })).default({}) })
+    .default({}),
 });
 
 export type SiteContent = z.infer<typeof siteContentSchema>;
