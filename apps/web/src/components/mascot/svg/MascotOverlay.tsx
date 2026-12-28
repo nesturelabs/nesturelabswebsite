@@ -146,7 +146,7 @@ const RIG_HALF_SPAN = RIG_SPAN / 2;
 const RIG_BODY_LOCAL_WIDTH = 224;
 const LANE_EDGE = 14;
 const TRUNK_SCALE_MIN = 0.3;
-/** Smaller floor on phones, where the margin is ~20px: the lanes move in by the rig's half-span, so keep it small. */
+/** Smaller floor on phones, where the margin is ~20px and the body has to fit inside it. */
 const TRUNK_SCALE_MIN_MOBILE = 0.22;
 const TRUNK_SCALE_MAX_DESKTOP = 0.95;
 const TRUNK_SCALE_MAX_MOBILE = 0.6;
@@ -301,23 +301,20 @@ export function MascotOverlay() {
       if (!anchor || !heroSection || !content) return;
 
       const contentBox = content.getBoundingClientRect();
-      const laneL = Math.max(10, Math.round(contentBox.left / 2));
-      const laneR = Math.min(vw - 10, Math.round((contentBox.right + vw) / 2));
+      // The lanes always run in the page margin, never over the text. On phones that is narrower than the spider,
+      // so its legs may pass the screen edge; its body still fits.
+      const L = Math.max(10, Math.round(contentBox.left / 2));
+      const R = Math.min(vw - 10, Math.round((contentBox.right + vw) / 2));
       const mobile = vw < 760;
       // The lane is a hard ceiling on the trunk-walking rig's size (same idea
       // as the original design's corridor math): fill as much of the margin
       // as will fit without clipping, up to a cap so it doesn't dominate wide
       // viewports.
-      const trunkBudget = (laneL - LANE_EDGE) / RIG_HALF_SPAN;
+      const trunkBudget = (L - LANE_EDGE) / RIG_HALF_SPAN;
       const trunkScale = Math.max(
         mobile ? TRUNK_SCALE_MIN_MOBILE : TRUNK_SCALE_MIN,
         Math.min(mobile ? TRUNK_SCALE_MAX_MOBILE : TRUNK_SCALE_MAX_DESKTOP, trunkBudget),
       );
-      // Phones have almost no margin, so the minimum scale alone still leaves the legs past the screen
-      // edge: pull the lanes in just far enough to keep the whole rig visible.
-      const rigHalf = Math.ceil(RIG_HALF_SPAN * trunkScale) + 2;
-      const L = Math.max(laneL, rigHalf);
-      const R = Math.min(laneR, vw - rigHalf);
 
       // --- the spider's intro: off-screen beyond the hero's corner, down to the anchor ---
       const heroBox = docBox(heroSection);
@@ -471,7 +468,7 @@ export function MascotOverlay() {
         // No thread over the text. Beside the web (desktop): cross in the empty strip above the row, then drop
         // down onto the web. Stacked above it (phones, tablets): pass the text in the page margin, then cross below it.
         const sideBySide = box.x > docBox(row).cx;
-        cross(sideBySide ? dockIn[0] : laneL, top);
+        if (sideBySide) cross(dockIn[0], top);
         cross(dockIn[0], dockIn[1]);
         const entryX = dockIn[0];
         const entryY = dockIn[1];
@@ -480,7 +477,7 @@ export function MascotOverlay() {
         const exitX = dockOut[0];
         const exitY = Math.max(dockOut[1], entryY);
         // Stacked: leave through the margin too, or the way down runs through the step list and the next section's text.
-        if (!sideBySide) cross(laneL, box.y + box.h + 20);
+        if (!sideBySide) cross(L, box.y + box.h + 20);
         vTo(bottom);
         // Side by side, no `cross(L, ...)` here: "Problems We Solve" immediately follows
         // with its own `cross(gridCx, top)`, so detouring through the left
@@ -553,9 +550,10 @@ export function MascotOverlay() {
         const exitX = dockOut.cx;
         const exitY = Math.max(dockOut.cy, entryY);
         // Stacked: leave through the margin, or the way down crosses the problem tags (same as the web zone).
-        if (anchorBox.x < docBox(row).cx) cross(laneL, anchorBox.y + anchorBox.h + 20);
+        const stacked = anchorBox.x < docBox(row).cx;
+        if (stacked) cross(L, anchorBox.y + anchorBox.h + 20);
         vTo(bottom);
-        cross(L, bottom + 20);
+        if (!stacked) cross(L, bottom + 20);
         // Legs reach to about the cocoon's own outer ring radius (same
         // r0/step formula the rendered rings below use) — the smallest card
         // in the grid, so the rig never outgrows the tightest cocoon.
