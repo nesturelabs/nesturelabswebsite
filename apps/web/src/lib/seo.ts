@@ -3,6 +3,10 @@ import type { SiteContent } from "@nesturelabs/content";
 import { getContent, isTranslated } from "@/lib/data";
 import { alternatesFor, langFrom, type Lang, type LangProps } from "@/lib/i18n";
 
+/** The picture a shared link shows (source: design/og-image.html). A page that sets its own openGraph replaces
+ * the layout's, image included, so it has to name one. */
+export const SHARE_IMAGE = "/og-image.png";
+
 /** The 404's title and description. Pages that call notFound() return this from their own generateMetadata,
  * since Next renders their metadata, not not-found.tsx's, in that case. */
 export async function notFoundMetadata(lang: Lang = "en"): Promise<Metadata> {

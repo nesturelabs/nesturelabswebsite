@@ -14,6 +14,7 @@ import { langFrom, type LangProps } from "@/lib/i18n";
 
 import { SITE_URL } from "@/lib/structuredData";
 import { JsonLd } from "@/components/ui/JsonLd";
+import { SHARE_IMAGE } from "@/lib/seo";
 
 // Both languages of the static pages are built ahead. next.config.ts only ever produces these two.
 export const generateStaticParams = () => [{ lang: "en" }, { lang: "si" }];
@@ -49,13 +50,13 @@ export async function generateMetadata({ params }: LangProps): Promise<Metadata>
       siteName: content.company.name,
       title,
       description,
-      images: [{ url: "/og-image.png", width: 1200, height: 630, alt: content.company.name }],
+      images: [{ url: SHARE_IMAGE, width: 1200, height: 630, alt: content.company.name }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: ["/og-image.png"],
+      images: [SHARE_IMAGE],
     },
     icons: {
       icon: "/favicon.ico",

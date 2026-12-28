@@ -1,4 +1,4 @@
-import { notFoundMetadata } from "@/lib/seo";
+import { notFoundMetadata, SHARE_IMAGE } from "@/lib/seo";
 import type { Metadata } from "next";
 import { LocalLink as Link } from "@/components/ui/LocalLink";
 import { notFound } from "next/navigation";
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     title: service.title,
     description: service.description,
     alternates: alternatesFor(lang, `/services/${slug}`, await isTranslated()),
-    openGraph: { title: service.title, description: service.description },
+    openGraph: { title: service.title, description: service.description, images: [{ url: SHARE_IMAGE }] },
   };
 }
 

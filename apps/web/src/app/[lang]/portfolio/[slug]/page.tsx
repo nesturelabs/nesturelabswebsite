@@ -7,7 +7,7 @@ import { getContent, getProjects } from "@/lib/data";
 import { asLang } from "@/lib/i18n";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { softwareLd, SITE_URL } from "@/lib/structuredData";
-import { notFoundMetadata } from "@/lib/seo";
+import { notFoundMetadata, SHARE_IMAGE } from "@/lib/seo";
 import { markdown } from "@/components/ui/markdown";
 import { Reveal } from "@/components/ui/Reveal";
 import { CoverImage } from "@/components/ui/CoverImage";
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     openGraph: {
       title: project.title,
       description: project.summary,
-      ...(project.imageUrl ? { images: [{ url: project.imageUrl }] } : {}),
+      images: [{ url: project.imageUrl || SHARE_IMAGE }],
     },
   };
 }

@@ -1,0 +1,67 @@
+<!doctype html>
+<!--
+  Source of apps/web/public/og-image.png (the picture shown when a link to the site is shared).
+  Render at exactly 1200x630 after the fonts have loaded, and save over that file.
+-->
+<meta charset="utf-8" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@500&family=Poppins:wght@700;800&display=swap" rel="stylesheet" />
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { width: 1200px; height: 630px; overflow: hidden; position: relative; background: #050505; color: #f4f4f5; font-family: Inter, sans-serif; }
+  .glow { position: absolute; inset: 0; background: radial-gradient(620px 520px at 960px 300px, rgba(229, 9, 20, 0.22), transparent 70%); }
+  .grid { position: absolute; inset: 0; background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px); background-size: 80px 80px; }
+  svg { position: absolute; }
+  .brand { position: absolute; left: 80px; top: 66px; display: flex; align-items: center; gap: 18px; }
+  .brand svg { position: static; filter: drop-shadow(0 0 6px #e50914); }
+  .name { font: 800 27px/1.05 Poppins, sans-serif; letter-spacing: 0.22em; }
+  .name span { display: block; font-size: 17px; letter-spacing: 0.42em; color: #ff2323; }
+  .copy { position: absolute; left: 80px; top: 196px; width: 700px; }
+  .eyebrow { font: 500 17px "JetBrains Mono", monospace; letter-spacing: 0.2em; color: #a1a1aa; }
+  h1 { margin: 24px 0 26px; font: 800 68px/1.1 Poppins, sans-serif; letter-spacing: -0.02em; }
+  h1 em { display: block; font-style: normal; color: #e50914; text-shadow: 0 0 34px rgba(229, 9, 20, 0.55); }
+  p { width: 690px; font-size: 24px; line-height: 1.55; color: #a1a1aa; }
+  .url { position: absolute; left: 80px; bottom: 54px; font: 500 21px "JetBrains Mono", monospace; letter-spacing: 0.06em; }
+  .url::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: #ff2323; box-shadow: 0 0 14px #ff2323; margin-right: 14px; }
+</style>
+
+<div class="glow"></div>
+<div class="grid"></div>
+
+<!-- the power trace running into the spider -->
+<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" stroke="#e50914" stroke-width="2">
+  <path d="M1200 58H1080L985 153V240" opacity="0.6" />
+  <path d="M360 576H760L850 486V440" opacity="0.6" />
+  <circle cx="360" cy="576" r="5" fill="#ff2323" stroke="none" />
+</svg>
+
+<!-- the mark, as in components/ui/LogoMark.tsx -->
+<svg style="left: 775px; top: 135px; filter: drop-shadow(0 0 16px #e50914)" width="360" height="360" viewBox="280 95 1440 1440" overflow="visible">
+  <g fill="none" stroke="#FF2323" stroke-width="22">
+    <path d="M925 545H1075V650H925Z" />
+    <path d="M905 650H1095L1185 740V990L1095 1080H905L815 990V740Z" />
+    <path d="M915 730H1085L1115 760V970L1085 1000H915L885 970V760Z" />
+    <path d="M940 775H1060V955H940Z" fill="#e50914" />
+    <path d="M815 740H460L360 640V290M865 690L790 615H450V290M815 830H490L360 960V1300M815 935H500L450 985V1300" />
+    <path transform="translate(2000 0) scale(-1 1)" d="M815 740H460L360 640V290M865 690L790 615H450V290M815 830H490L360 960V1300M815 935H500L450 985V1300" />
+  </g>
+</svg>
+
+<div class="brand">
+  <svg width="62" height="62" viewBox="280 95 1440 1440" overflow="visible">
+    <g fill="none" stroke="#FF2323" stroke-width="56">
+      <path d="M905 650H1095L1185 740V990L1095 1080H905L815 990V740Z" />
+      <path d="M940 775H1060V955H940Z" />
+      <path d="M815 740H460L360 640V290M865 690L790 615H450V290M815 830H490L360 960V1300M815 935H500L450 985V1300" />
+      <path transform="translate(2000 0) scale(-1 1)" d="M815 740H460L360 640V290M865 690L790 615H450V290M815 830H490L360 960V1300M815 935H500L450 985V1300" />
+    </g>
+  </svg>
+  <div class="name">NESTURE<span>LABS</span></div>
+</div>
+
+<div class="copy">
+  <div class="eyebrow">WEB · MOBILE · AI · DIGITAL MARKETING</div>
+  <h1>Web, Mobile &amp; AI<em>Product Studio</em></h1>
+  <p>Websites, mobile apps, AI agents and the campaigns behind them — designed, built and shipped by one team.</p>
+</div>
+
+<div class="url">nesturelabs.com</div>
