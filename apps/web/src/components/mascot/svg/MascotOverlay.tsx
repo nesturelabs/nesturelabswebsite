@@ -420,6 +420,9 @@ export function MascotOverlay() {
       };
 
       const section = (id: string) => document.getElementById(id);
+      // A relayout can land while a sticky row is partway down its track. Measure from where the row naturally
+      // starts, or scrolling back up the trunk ends far away from the scene it should be tied to.
+      const stuckBy = (row: Element) => docBox(row).y - docBox(row.parentElement!).y;
 
       // 1. down from the anchor, then across into the left lane
       const pillars = section("hero-pillars");
@@ -445,11 +448,8 @@ export function MascotOverlay() {
         if (!weaveSection || !anchorEl) return null;
         webAnchorElRef.current = anchorEl;
         const row = anchorEl.parentElement!;
-        const rowBox = docBox(row);
         const box = docBox(anchorEl);
-        // A relayout can land while the row is stuck partway down its track. Measure where the row naturally
-        // starts, or scrolling back up the trunk ends far away from the web it should be tied to.
-        box.y -= rowBox.y - docBox(row.parentElement!).y;
+        box.y -= stuckBy(row);
         const r = Math.min(box.w, box.h) * 0.42;
         const webGeo = buildWeb(box.cx, box.y + box.h * 0.5, r, 10);
         // The anchor is the tallest item in a vertically-centred row, so its
@@ -470,12 +470,9 @@ export function MascotOverlay() {
         const dockOut = webGeo.capture.pts[webGeo.capture.pts.length - 1];
         // No thread over the text. Beside the web (desktop): cross in the empty strip above the row, then drop
         // down onto the web. Stacked above it (phones, tablets): pass the text in the page margin, then cross below it.
-        // Plain vTo/hTo, not cross(): its corner dots don't follow the sticky row, so they would drift over the text.
-        const sideBySide = box.x > rowBox.cx;
-        vTo(top);
-        hTo(sideBySide ? dockIn[0] : laneL);
-        vTo(dockIn[1]);
-        hTo(dockIn[0]);
+        const sideBySide = box.x > docBox(row).cx;
+        cross(sideBySide ? dockIn[0] : laneL, top);
+        cross(dockIn[0], dockIn[1]);
         const entryX = dockIn[0];
         const entryY = dockIn[1];
         vTo(Math.max(dockOut[1], entryY));
@@ -483,10 +480,7 @@ export function MascotOverlay() {
         const exitX = dockOut[0];
         const exitY = Math.max(dockOut[1], entryY);
         // Stacked: leave through the margin too, or the way down runs through the step list and the next section's text.
-        if (!sideBySide) {
-          vTo(box.y + box.h + 20);
-          hTo(laneL);
-        }
+        if (!sideBySide) cross(laneL, box.y + box.h + 20);
         vTo(bottom);
         // Side by side, no `cross(L, ...)` here: "Problems We Solve" immediately follows
         // with its own `cross(gridCx, top)`, so detouring through the left
@@ -534,13 +528,16 @@ export function MascotOverlay() {
         const cardEls = Array.from(document.querySelectorAll<HTMLElement>("#problems-we-solve [data-wrap-card]"));
         if (!wrapSection || !wrapAnchorEl || !cardEls.length) return null;
         wrapAnchorElRef.current = wrapAnchorEl;
+        const row = wrapAnchorEl.parentElement!;
+        const stuck = stuckBy(row);
         const anchorBox = docBox(wrapAnchorEl);
+        anchorBox.y -= stuck;
         const sectionBox = docBox(wrapSection);
         const top = sectionBox.y;
         const bottom = sectionBox.b;
         const cards = cardEls.map((el) => {
           const b = docBox(el);
-          return { cx: b.cx, cy: b.y + b.h / 2, size: Math.min(b.w, b.h), label: el.dataset.wrapLabel ?? "" };
+          return { cx: b.cx, cy: b.y - stuck + b.h / 2, size: Math.min(b.w, b.h), label: el.dataset.wrapLabel ?? "" };
         });
         // Same fix as the web zone above: dock the trunk's own line onto the
         // exact first/last cocoon centres `wrapActivePose` parks the rig at,
@@ -555,6 +552,8 @@ export function MascotOverlay() {
         hTo(dockOut.cx);
         const exitX = dockOut.cx;
         const exitY = Math.max(dockOut.cy, entryY);
+        // Stacked: leave through the margin, or the way down crosses the problem tags (same as the web zone).
+        if (anchorBox.x < docBox(row).cx) cross(laneL, anchorBox.y + anchorBox.h + 20);
         vTo(bottom);
         cross(L, bottom + 20);
         // Legs reach to about the cocoon's own outer ring radius (same
@@ -898,7 +897,7 @@ export function MascotOverlay() {
         const on =
           pad.branch !== undefined
             ? branchP[pad.branch] >= 1
-            : rawShown >= (pad.atLen ?? 0) - 1;
+            : g.introLen + trunkShown >= (pad.atLen ?? 0) - 1;
         el.setAttribute("fill", on ? MASCOT_ACCENT : "#050505");
         el.setAttribute("opacity", on ? "1" : "0");
       });
@@ -1080,7 +1079,9 @@ export function MascotOverlay() {
           : atFooterDock
             ? footerAlignRef.current
             : null;
-      for (const el of [trunkLitRef.current, trunkGlowRef.current]) {
+      // The trunk's own dots move with it; a branch's dot stays on its card.
+      const trunkDots = padEls.current.filter((_, i) => g.pads[i] && g.pads[i].branch === undefined);
+      for (const el of [trunkLitRef.current, trunkGlowRef.current, ...trunkDots]) {
         if (el) {
           el.style.transform = activeAlign
             ? `translate(${activeAlign.dx.toFixed(1)}px, ${activeAlign.dy.toFixed(1)}px)`

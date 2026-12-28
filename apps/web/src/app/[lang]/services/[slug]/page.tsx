@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import type { Service } from "@nesturelabs/content";
 import { getContent, isTranslated, getProjects } from "@/lib/data";
 import { alternatesFor, asLang, type Lang } from "@/lib/i18n";
-import { serviceSlug } from "@nesturelabs/content";
+import { serviceSlug, slugify } from "@nesturelabs/content";
 import { Reveal } from "@/components/ui/Reveal";
 import { ServiceIcon } from "@/components/ui/icons";
 import { CategoryArt } from "@/components/ui/CategoryArt";
@@ -102,7 +102,7 @@ export default async function ServicePage({ params }: { params: Promise<{ lang: 
             <h2 className="font-heading text-[22px] font-semibold tracking-[-0.02em]">Related work</h2>
             <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
               {related.map((p) => (
-                <Link key={p.id} href="/portfolio" className="group block">
+                <Link key={p.id} href={`/portfolio/${slugify(p.title)}`} className="group block">
                   <div className="flex flex-col gap-3 rounded-[18px] border border-border bg-[#141417]/[.88] p-4 transition-colors group-hover:border-accent">
                     <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-border bg-[#0E0E0F]">
                       <CategoryArt category={p.category} className="absolute inset-0" />
