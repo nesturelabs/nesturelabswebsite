@@ -263,7 +263,7 @@ export function MascotOverlay() {
     let glanceEl: HTMLElement | null = null;
     const glanceTargets = Array.from(
       document.querySelectorAll<HTMLElement>(
-        '#hero-pillars [data-mascot-card], #hero a[href="#cta"], #hero a[href="#portfolio"]',
+        '#hero-pillars [data-mascot-card], #hero a[href="#cta"], #hero a[href$="/portfolio"]',
       ),
     );
     const onGlanceEnter = (e: Event) => {
@@ -444,7 +444,12 @@ export function MascotOverlay() {
         const anchorEl = document.querySelector<HTMLElement>("#web-weave [data-web-anchor]");
         if (!weaveSection || !anchorEl) return null;
         webAnchorElRef.current = anchorEl;
+        const row = anchorEl.parentElement!;
+        const rowBox = docBox(row);
         const box = docBox(anchorEl);
+        // A relayout can land while the row is stuck partway down its track. Measure where the row naturally
+        // starts, or scrolling back up the trunk ends far away from the web it should be tied to.
+        box.y -= rowBox.y - docBox(row.parentElement!).y;
         const r = Math.min(box.w, box.h) * 0.42;
         const webGeo = buildWeb(box.cx, box.y + box.h * 0.5, r, 10);
         // The anchor is the tallest item in a vertically-centred row, so its
@@ -463,15 +468,27 @@ export function MascotOverlay() {
         // geometry the instant it parked or un-parked.
         const dockIn = webGeo.bridge.pts[0];
         const dockOut = webGeo.capture.pts[webGeo.capture.pts.length - 1];
-        cross(dockIn[0], dockIn[1]);
+        // No thread over the text. Beside the web (desktop): cross in the empty strip above the row, then drop
+        // down onto the web. Stacked above it (phones, tablets): pass the text in the page margin, then cross below it.
+        // Plain vTo/hTo, not cross(): its corner dots don't follow the sticky row, so they would drift over the text.
+        const sideBySide = box.x > rowBox.cx;
+        vTo(top);
+        hTo(sideBySide ? dockIn[0] : laneL);
+        vTo(dockIn[1]);
+        hTo(dockIn[0]);
         const entryX = dockIn[0];
         const entryY = dockIn[1];
         vTo(Math.max(dockOut[1], entryY));
         hTo(dockOut[0]);
         const exitX = dockOut[0];
         const exitY = Math.max(dockOut[1], entryY);
+        // Stacked: leave through the margin too, or the way down runs through the step list and the next section's text.
+        if (!sideBySide) {
+          vTo(box.y + box.h + 20);
+          hTo(laneL);
+        }
         vTo(bottom);
-        // No `cross(L, ...)` here: "Problems We Solve" immediately follows
+        // Side by side, no `cross(L, ...)` here: "Problems We Solve" immediately follows
         // with its own `cross(gridCx, top)`, so detouring through the left
         // lane first just produced a pointless left-then-right jog sitting
         // in the blank runway below the sticky weave panel — let that next

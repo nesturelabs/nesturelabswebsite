@@ -47,9 +47,12 @@ export function Portfolio({
             </Heading>
             {intro.subcopy && <p className="mt-4 max-w-[56ch] text-base leading-[1.7] text-muted">{intro.subcopy}</p>}
           </div>
-          <Link href="/contact" className="whitespace-nowrap text-sm text-accent hover:text-accent-bright">
-            View all work →
-          </Link>
+          {/* As the h1 this is already the /portfolio page, so the link would go nowhere. */}
+          {Heading !== "h1" && (
+            <Link href="/portfolio" className="whitespace-nowrap text-sm text-accent hover:text-accent-bright">
+              View all work →
+            </Link>
+          )}
         </div>
       </Reveal>
 

@@ -8,7 +8,7 @@ export const defaultSiteContent: SiteContent = {
     subcopy:
       "Websites, mobile apps, AI agents and the campaigns behind them — designed, built and shipped by one team.",
     primaryCta: "Start Your Project",
-    secondaryCta: "Watch Our Demo",
+    secondaryCta: "See Our Work",
   },
   howWeThink: {
     eyebrow: "02 / HOW WE THINK",

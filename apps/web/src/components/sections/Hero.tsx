@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LocalLink } from "@/components/ui/LocalLink";
 import type { SiteContent } from "@nesturelabs/content";
 import { Reveal } from "@/components/ui/Reveal";
 import { TypingWord } from "@/components/ui/TypingWord";
@@ -49,16 +50,15 @@ export function Hero({ content }: { content: SiteContent }) {
                 >
                   {hero.primaryCta} →
                 </Link>
-                <Link
-                  href="#portfolio"
+                <LocalLink
+                  href="/portfolio"
                   className="flex min-h-[52px] flex-1 items-center justify-center gap-2.5 whitespace-nowrap rounded-full border border-border bg-[#141417]/90 px-6 text-[14.5px] font-medium backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:border-accent sm:flex-none"
                 >
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#E50914" strokeWidth={1.4} aria-hidden="true">
-                    <circle cx="8" cy="8" r="6.4" />
-                    <path d="M6.4 5.2 10.8 8l-4.4 2.8Z" fill="#E50914" stroke="none" />
+                    <path d="M3 8h10M8.8 3.8 13 8l-4.2 4.2" />
                   </svg>
                   {hero.secondaryCta}
-                </Link>
+                </LocalLink>
               </div>
             </Reveal>
           </div>

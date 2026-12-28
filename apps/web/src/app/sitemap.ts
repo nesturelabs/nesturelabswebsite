@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { hasSinhala, slugify } from "@nesturelabs/content";
+import { hasSinhala, serviceSlug, slugify } from "@nesturelabs/content";
 import { localPath } from "@/lib/i18n";
 import { getBlogPosts, getProjects, getSiteContent } from "@/lib/data";
 import { estimatorReady } from "@/lib/estimate";
@@ -33,6 +33,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...sitePage("/", 1),
     ...pages.flatMap((path) => sitePage(path, 0.8)),
+    // English only: the /si service pages still show mostly English text.
+    ...content.services.map((s) => ({
+      url: `${SITE_URL}/services/${serviceSlug(s)}`,
+      lastModified,
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    })),
     ...posts.map((post) => ({
       url: `${SITE_URL}/blog/${post.slug}`,
       lastModified: new Date(`${post.publishedOn}T00:00:00Z`),
