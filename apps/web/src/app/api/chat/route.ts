@@ -10,6 +10,7 @@ import { guidePlaces, isGuidePlace, SITE_SECTIONS } from "@/lib/guidePlaces";
 import { estimatorReady } from "@/lib/estimate";
 import { emailLead } from "@/lib/leadEmail";
 import { clientIp, createRateLimiter, tooManyRequests } from "@/lib/rateLimit";
+import { readJson } from "@/lib/readJson";
 import { scrubQuestion } from "@/lib/chatQuestions";
 
 export const runtime = "nodejs";
@@ -280,7 +281,7 @@ export async function POST(req: Request) {
   const perHour = hourly.check(ip);
   if (!perHour.ok) return tooManyRequests("You've sent a lot of messages this hour. Please try again later, or use the contact form.", perHour.retryAfter);
 
-  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+  const parsed = bodySchema.safeParse(await readJson(req, 262_144));
   if (!parsed.success) {
     return Response.json({ error: "Invalid request." }, { status: 400 });
   }

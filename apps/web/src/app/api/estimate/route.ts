@@ -5,6 +5,7 @@ import { getSiteContent } from "@/lib/data";
 import { estimateRange, estimatorReady, formatMoney } from "@/lib/estimate";
 import { emailLead } from "@/lib/leadEmail";
 import { clientIp, createRateLimiter, tooManyRequests } from "@/lib/rateLimit";
+import { readJson } from "@/lib/readJson";
 
 const schema = z.object({
   name: z.string().trim().min(1).max(200),
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
   const limit = limiter.check(clientIp(req.headers));
   if (!limit.ok) return tooManyRequests("You've sent several requests already. Please wait a few minutes.", limit.retryAfter);
 
-  const parsed = schema.safeParse(await req.json().catch(() => null));
+  const parsed = schema.safeParse(await readJson(req, 32_768));
   if (!parsed.success) return NextResponse.json({ error: "Please add your name and a valid email address." }, { status: 400 });
 
   const { estimator } = await getSiteContent();

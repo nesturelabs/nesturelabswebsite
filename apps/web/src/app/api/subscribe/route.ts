@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { subscribeToNewsletter } from "@nesturelabs/db";
 import { clientIp, createRateLimiter, tooManyRequests } from "@/lib/rateLimit";
+import { readJson } from "@/lib/readJson";
 
 const schema = z.object({
   email: z.string().trim().email().max(254),
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
   const limit = limiter.check(clientIp(req.headers));
   if (!limit.ok) return tooManyRequests("Too many signups from here. Please try again in a few minutes.", limit.retryAfter);
 
-  const parsed = schema.safeParse(await req.json().catch(() => null));
+  const parsed = schema.safeParse(await readJson(req, 32_768));
   if (!parsed.success) return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
 
   try {

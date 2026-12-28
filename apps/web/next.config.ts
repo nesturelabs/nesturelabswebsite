@@ -1,8 +1,10 @@
 import type { NextConfig } from "next";
+import { securityHeaders } from "../../packages/content/src/securityHeaders";
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@nesturelabs/content", "@nesturelabs/db", "@nesturelabs/ui"],
   reactStrictMode: true,
+  poweredByHeader: false,
   images: {
     remotePatterns: [
       // Supabase Storage public files only: "**" let anyone use the optimiser as a proxy for any image on
@@ -25,16 +27,7 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
-    return [
-      {
-        source: "/:path*",
-        headers: [
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "DENY" },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-        ],
-      },
-    ];
+    return [{ source: "/:path*", headers: securityHeaders(process.env.NODE_ENV !== "production") }];
   },
 };
 

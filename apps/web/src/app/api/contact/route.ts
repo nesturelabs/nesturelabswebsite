@@ -3,6 +3,7 @@ import { z } from "zod";
 import { submitContactMessage } from "@nesturelabs/db";
 import { emailLead } from "@/lib/leadEmail";
 import { clientIp, createRateLimiter, tooManyRequests } from "@/lib/rateLimit";
+import { readJson } from "@/lib/readJson";
 
 const schema = z.object({
   name: z.string().min(1).max(200),
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
   const limit = limiter.check(clientIp(req.headers));
   if (!limit.ok) return tooManyRequests("You've sent several messages already. Please wait a few minutes before sending another.", limit.retryAfter);
 
-  const body = await req.json().catch(() => null);
+  const body = await readJson(req, 32_768);
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid submission" }, { status: 400 });

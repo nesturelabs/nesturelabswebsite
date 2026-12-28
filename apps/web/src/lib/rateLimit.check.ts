@@ -32,8 +32,12 @@ for (let i = 0; i < 10_000; i++) bounded.check(`ip-${i}`, t0 + i);
 // A fresh key after the flood still works, and the earliest keys were evicted (so they start clean).
 assert.equal(bounded.check("ip-0", t0 + 10_001).ok, true);
 
-assert.equal(clientIp(new Headers({ "cf-connecting-ip": "203.0.113.9", "x-forwarded-for": "10.0.0.1" })), "203.0.113.9");
+// Vercel overwrites x-forwarded-for with the address it saw. We are not behind Cloudflare, so its header is
+// whatever the visitor typed: trusting it let anyone pick a fresh bucket per request and skip every limit.
+assert.equal(clientIp(new Headers({ "cf-connecting-ip": "203.0.113.9", "x-forwarded-for": "198.51.100.4" })), "198.51.100.4");
+assert.equal(clientIp(new Headers({ "cf-connecting-ip": "203.0.113.9" })), "unknown");
 assert.equal(clientIp(new Headers({ "x-forwarded-for": "198.51.100.4, 10.0.0.1" })), "198.51.100.4");
+assert.equal(clientIp(new Headers({ "x-real-ip": "198.51.100.7" })), "198.51.100.7");
 assert.equal(clientIp(new Headers()), "unknown");
 
 console.log("rate limit checks: ok");

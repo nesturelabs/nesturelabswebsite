@@ -9,7 +9,7 @@ import { headers } from "next/headers";
 import { defaultSiteContent, mergeTranslations, parseScreenshots, siteContentSchema, slugify, storeLink, type SiteContent } from "@nesturelabs/content";
 import * as db from "@nesturelabs/db/admin";
 import type { ProjectInput } from "@nesturelabs/db";
-import { auth } from "@/auth";
+import { auth, signIn } from "@/auth";
 import { checkNewPassword, checkPassword } from "@/lib/password";
 import { checkImage, imageExtension } from "@/lib/media";
 import { backupSchema, MAX_BACKUP_BYTES } from "@/lib/backup";
@@ -257,6 +257,9 @@ export async function changePassword(_prev: PasswordState, formData: FormData): 
   } catch {
     return { error: "Couldn't update your password right now. Try again in a moment." };
   }
+  // The new password ends every session, this one included, so sign this browser back in.
+  // If that fails the password is still changed, and the next click asks them to log in.
+  await signIn("credentials", { email, password: next, redirect: false }).catch(() => {});
   return { ok: true };
 }
 

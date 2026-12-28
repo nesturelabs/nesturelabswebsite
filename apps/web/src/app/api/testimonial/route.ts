@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { submitTestimonial } from "@nesturelabs/db";
 import { clientIp, createRateLimiter, tooManyRequests } from "@/lib/rateLimit";
+import { readJson } from "@/lib/readJson";
 
 // Same limits as the database function enforces, so the visitor gets a clear message instead of a failure.
 const schema = z.object({
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
   const limit = limiter.check(clientIp(req.headers));
   if (!limit.ok) return tooManyRequests("Too many attempts. Please try again in a few minutes.", limit.retryAfter);
 
-  const parsed = schema.safeParse(await req.json().catch(() => null));
+  const parsed = schema.safeParse(await readJson(req, 32_768));
   if (!parsed.success) {
     return NextResponse.json({ error: "Please fill in your name and a testimonial of at least 10 characters." }, { status: 400 });
   }

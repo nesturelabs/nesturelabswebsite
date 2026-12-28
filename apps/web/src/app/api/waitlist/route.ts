@@ -4,6 +4,7 @@ import { joinAppWaitlist } from "@nesturelabs/db";
 import { isAppSlug } from "@nesturelabs/content";
 import { getApps } from "@/lib/apps";
 import { clientIp, createRateLimiter, tooManyRequests } from "@/lib/rateLimit";
+import { readJson } from "@/lib/readJson";
 
 const schema = z.object({
   email: z.string().trim().email().max(254),
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
   const limit = limiter.check(clientIp(req.headers));
   if (!limit.ok) return tooManyRequests("Too many signups from here. Please try again in a few minutes.", limit.retryAfter);
 
-  const parsed = schema.safeParse(await req.json().catch(() => null));
+  const parsed = schema.safeParse(await readJson(req, 32_768));
   if (!parsed.success) return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
 
   // Only an app that is listed and not out yet takes signups.

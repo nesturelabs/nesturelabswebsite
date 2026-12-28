@@ -19,9 +19,10 @@ export async function loginAction(_prevState: string | undefined, formData: Form
       // resetting a password that was never the problem. Only a genuine
       // credential rejection gets the deliberately vague message — that one
       // stays vague so it can't be used to probe which accounts exist.
-      return err.type === "CredentialsSignin"
-        ? "Invalid email or password."
-        : "Sign-in is unavailable right now. Try again in a moment.";
+      if (err.type !== "CredentialsSignin") return "Sign-in is unavailable right now. Try again in a moment.";
+      return (err as { code?: string }).code === "too_many_attempts"
+        ? "Too many attempts. Wait 15 minutes and try again."
+        : "Invalid email or password.";
     }
     throw err;
   }
